@@ -394,6 +394,8 @@ function generateEmailBody(t, applicability) {
   });
 
   lines.push("---");
+  lines.push(`${t.legalDisclaimer}: ${t.legalText}`);
+  lines.push("");
   lines.push(t.emailFooter);
 
   return encodeURIComponent(lines.join("\n"));
@@ -418,7 +420,6 @@ function handlePrintRequirements(t, applicability) {
             <tr>
               <td class="title">${escapeHtml(measure.title)}</td>
               <td class="status">${escapeHtml(getStatusLabel(status, t))}</td>
-              <td class="desc">${escapeHtml(measure.description)}</td>
             </tr>
           `;
         })
@@ -432,7 +433,6 @@ function handlePrintRequirements(t, applicability) {
               <tr>
                 <th>${escapeHtml(t.emailMeasureLabel)}</th>
                 <th>${escapeHtml(t.emailStatusLabel)}</th>
-                <th>${escapeHtml(t.yourImplementation)}</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -454,14 +454,15 @@ function handlePrintRequirements(t, applicability) {
       .summary { margin: 16px 0 20px; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; }
       .summary h2 { margin: 0 0 8px; font-size: 18px; }
       .summary p { margin: 0; font-size: 12px; white-space: pre-line; }
+      .disclaimer { border-color: #b91c1c; background: #fef2f2; }
+      .disclaimer h2 { color: #7f1d1d; }
       .category { margin: 0 0 22px; }
       .category h2 { margin: 0 0 8px; font-size: 18px; }
       table { width: 100%; border-collapse: collapse; table-layout: fixed; }
       th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; font-size: 12px; }
       th { background: #f3f4f6; }
-      .title { width: 34%; }
-      .status { width: 18%; white-space: nowrap; }
-      .desc { width: 48%; }
+      .title { width: 76%; }
+      .status { width: 24%; white-space: nowrap; }
       @page { margin: 14mm; }
     </style>
   </head>
@@ -474,6 +475,10 @@ function handlePrintRequirements(t, applicability) {
     <section class="summary">
       <h2>${escapeHtml(applicability.applicable ? t.applicable : t.notApplicable)}</h2>
       <p>${escapeHtml(applicability.reason)}</p>
+    </section>
+    <section class="summary disclaimer">
+      <h2>${escapeHtml(t.legalDisclaimer)}</h2>
+      <p>${escapeHtml(t.legalText)}</p>
     </section>
     ${sectionsHtml}
   </body>

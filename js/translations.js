@@ -66,7 +66,7 @@ export const translations = {
     generatedOnLabel: "Generated on",
     emailResults: "Email results",
     legalDisclaimer: "Legal disclaimer",
-    legalText: "This assessment tool provides guidance based on the EU Cyber Resilience Act. For a definitive legal determination, consult with a qualified legal professional or contact relevant regulatory authorities.",
+    legalText: "This report is a preliminary self-assessment based on your inputs and may be inaccurate or incomplete. It is not proof of CRA conformity, does not establish compliance, and must not be used as the sole basis for conformity claims or regulatory decisions. Some relevant requirements may be missing. Review the full CRA legal text and perform a complete legal and technical conformity assessment with qualified experts.",
     
     // Results sections
     "Risk Assessment": "Risk assessment",
@@ -220,7 +220,7 @@ export const translations = {
     generatedOnLabel: "Genererad",
     emailResults: "Maila resultat",
     legalDisclaimer: "Juridisk friskrivning",
-    legalText: "Detta bedömningsverktyg ger vägledning baserad på EU:s Cyber Resilience Act. För en definitiv juridisk bedömning bör du rådfråga en kvalificerad jurist eller kontakta relevant tillsynsmyndighet.",
+    legalText: "Denna rapport är en preliminär självskattning baserad på era uppgifter och kan vara felaktig eller ofullständig. Den är inte bevis på överensstämmelse med CRA, fastställer inte regelefterlevnad och får inte användas som enda underlag för påståenden om överensstämmelse eller regulatoriska beslut. Relevanta krav kan saknas. Gå igenom hela CRA-förordningen och gör en fullständig juridisk och teknisk bedömning med kvalificerade experter.",
     
     // Results sections
     "Risk Assessment": "Riskbedömning",
@@ -310,4 +310,3 @@ export const translations = {
     emailFooter: "För en professionell cybersäkerhetsutvärdering, kontakta oss på Devies Cybersecurity+ (devies.se).",
   },
 };
-
