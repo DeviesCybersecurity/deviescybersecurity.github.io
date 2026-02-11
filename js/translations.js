@@ -27,6 +27,11 @@ export const translations = {
     // Qualification
     qualQuestion: "Question",
     qualOf: "of",
+    chooseOneOption: "Choose one option",
+    chooseAnyOptions: "Choose all applicable options",
+    languageSelectorLabel: "Language selector",
+    switchToSwedish: "Switch language to Swedish",
+    switchToEnglish: "Switch language to English",
     viewRequirements: "View requirements",
     detailedAssessment: "Continue assessment",
     skipToResults: "Skip to results",
@@ -58,6 +63,7 @@ export const translations = {
     partiallyImplemented: "Partially implemented",
     notImplemented: "Not implemented",
     unknown: "I don't know",
+    notApplicableMeasure: "Not applicable",
     skipped: "Skipped",
     category: "Category",
     bestPractices: "Best practices",
@@ -86,6 +92,13 @@ export const translations = {
     digital: "Digital service provider",
     government: "Public authority or administration",
     other: "Other",
+    roleHintManufacturer: "Organizations that design or build digital products and hold core CRA manufacturer obligations.",
+    roleHintIntegrator: "Organizations that combine components into complete solutions; obligations vary based on product role and market placement.",
+    roleHintDistributor: "Organizations that supply products without modifying design; limited CRA duties apply compared to manufacturers.",
+    roleHintOperator: "Organizations operating critical services where cybersecurity obligations often come from sector-specific frameworks.",
+    roleHintDigitalService: "Organizations delivering digital platforms or cloud services that may be subject to overlapping EU cybersecurity regulations.",
+    roleHintGovernment: "Public-sector entities often follow separate legal frameworks, but can still be impacted in procurement and supply chains.",
+    roleHintOther: "Organizations that do not clearly fit standard categories and may need a role-by-role legal assessment.",
 
     // Sizes
     fewerThan10: "Fewer than 10",
@@ -119,7 +132,7 @@ export const translations = {
     nextSteps: "Mandatory obligations",
     nextStepsApplicable: "Your organization is subject to the Cyber Resilience Act. You must implement the essential cybersecurity requirements (Article 13) and vulnerability handling processes (Article 14). Microenterprises and small enterprises have access to simplified documentation procedures. Consult legal and cybersecurity professionals for compliance.",
     nextStepsPartially: "Your organization is subject to the Cyber Resilience Act based on your role. Review manufacturer, integrator, or distributor obligations below carefully and proceed with implementation accordingly.",
-    nextStepsNotApplicable: "Your product may fall under CRA exemptions. However, verify this determination with relevant regulatory authorities. Industry-specific regulations may still apply. Regardless, implementing these security measures represents best practices.",
+    nextStepsNotApplicable: "Your product may already be covered by sector-specific regulation for this scope. Verify this determination with relevant authorities. Regardless, implementing these security measures represents best practices.",
     resultTitle: "Your CRA applicability",
     applicable: "Applicable",
     notApplicable: "Not applicable",
@@ -181,6 +194,11 @@ export const translations = {
     // Qualification
     qualQuestion: "Fråga",
     qualOf: "av",
+    chooseOneOption: "Välj ett alternativ",
+    chooseAnyOptions: "Välj alla alternativ som stämmer",
+    languageSelectorLabel: "Språkväljare",
+    switchToSwedish: "Byt språk till svenska",
+    switchToEnglish: "Byt språk till engelska",
     viewRequirements: "Visa krav",
     detailedAssessment: "Fortsätt bedömning",
     skipToResults: "Hoppa till resultat",
@@ -212,6 +230,7 @@ export const translations = {
     partiallyImplemented: "Delvis implementerad",
     notImplemented: "Ej implementerad",
     unknown: "Jag vet inte",
+    notApplicableMeasure: "Ej tillämpligt",
     skipped: "Hoppade över",
     category: "Kategori",
     bestPractices: "Bästa praxis",
@@ -240,6 +259,13 @@ export const translations = {
     digital: "Leverantör av digitala tjänster",
     government: "Myndighet eller offentlig förvaltning",
     other: "Övrigt",
+    roleHintManufacturer: "Organisationer som utvecklar eller tillverkar digitala produkter och bär huvudansvaret enligt CRA.",
+    roleHintIntegrator: "Organisationer som integrerar komponenter till kompletta lösningar; ansvar varierar beroende på produktroll och marknadsintroduktion.",
+    roleHintDistributor: "Organisationer som säljer vidare produkter utan att ändra design; mer begränsade CRA-skyldigheter än tillverkare.",
+    roleHintOperator: "Organisationer som driver samhällsviktig verksamhet där cybersäkerhetskrav ofta styrs av sektorsspecifika regelverk.",
+    roleHintDigitalService: "Organisationer som levererar digitala plattformar eller molntjänster och kan omfattas av flera parallella EU-regelverk.",
+    roleHintGovernment: "Offentliga aktörer följer ofta separata regelverk men kan påverkas via upphandling och leverantörskedjor.",
+    roleHintOther: "Organisationer som inte tydligt passar standardkategorier och kan behöva en rollbaserad juridisk bedömning.",
 
     // Sizes
     fewerThan10: "Färre än 10",
@@ -273,7 +299,7 @@ export const translations = {
     nextSteps: "Obligatoriska skyldigheter",
     nextStepsApplicable: "Din organisation är föremål för Cyber Resilience Act. Du måste implementera väsentliga cybersäkerhetskrav (artikel 13) och processer för sårbarhetshantering (artikel 14). Mikroföretag och små företag har tillgång till förenklade dokumentationsförfaranden. Rådfråga juridiska och cybersäkerhetsproffs för att säkerställa överensstämmelse.",
     nextStepsPartially: "Din organisation är föremål för Cyber Resilience Act baserat på din roll. Granska skyldigheter för tillverkare, integratör eller distributör noggrant och fortsätt med implementeringen.",
-    nextStepsNotApplicable: "Din produkt kan falla under CRA-undantag. Verifiera dock denna bedömning med relevanta myndigheter. Branschspecifika föreskrifter kan fortfarande gälla. Oavsett är implementering av dessa säkerhetsåtgärder ett exempel på bästa praxis.",
+    nextStepsNotApplicable: "Din produkt kan redan omfattas av sektorsspecifik reglering för denna omfattning. Verifiera dock denna bedömning med relevanta myndigheter. Oavsett är implementering av dessa säkerhetsåtgärder ett exempel på bästa praxis.",
     resultTitle: "Din CRA-tillämplighet",
     applicable: "Tillämplig",
     notApplicable: "Ej tillämplig",
@@ -301,6 +327,342 @@ export const translations = {
     regulationHelpDesc: "Vi kan hjälpa er att kartlägga relevanta regelverk och prioritera praktiska säkerhetskrav för era produkter och er verksamhet.",
     industryGuidanceTitle: "Branschspecifik vägledning",
     industryGuidanceDesc: "Även om CRA inte är tillämplig kan er bransch ha särskilda cybersäkerhetskrav. Våra experter kan hjälpa er att identifiera vilka regler som gäller.",
+    questionText: {
+      q_organization_role: {
+        question: "Vilken är er primära roll på marknaden för digitala produkter?",
+        description: "Detta hjälper oss att avgöra ert ansvar enligt CRA.",
+        options: {
+          "Manufacturer (develop/design hardware or software products)":
+            "Tillverkare (utvecklar/designar hård- eller mjukvaruprodukter)",
+          "System Integrator (integrate components into systems)":
+            "Systemintegratör (integrerar komponenter till system)",
+          "Distributor (sell/distribute products unchanged)":
+            "Distributör (säljer/distribuerar produkter utan ändringar)",
+          "Critical Infrastructure Operator (energy, water, transport, health)":
+            "Operatör av kritisk infrastruktur (energi, vatten, transport, hälsa)",
+          "Digital Service Provider (cloud, SaaS, online marketplaces)":
+            "Digital tjänsteleverantör (moln, SaaS, marknadsplatser)",
+          "Public Authority/Government": "Myndighet/offentlig förvaltning",
+          Other: "Annat",
+        },
+      },
+      q_develop_products: {
+        question: "Utvecklar eller tillverkar ni produkter med digitala element?",
+        description:
+          "Produkter med digitala element omfattar hårdvara, mjukvara eller båda som kan ansluta till nätverk eller enheter.",
+        options: {
+          "Yes, we develop or manufacture such products":
+            "Ja, vi utvecklar eller tillverkar sådana produkter",
+          "No, we only distribute/resell products":
+            "Nej, vi distribuerar/säljer endast vidare produkter",
+          "We do both - develop and distribute": "Vi gör båda - utvecklar och distribuerar",
+          Uncertain: "Osäkert",
+        },
+      },
+      q_market_availability: {
+        question: "Görs era produkter tillgängliga på marknaden?",
+        description:
+          "Det innebär att de tillhandahålls för distribution eller användning i kommersiell verksamhet (säljs, licensieras, erbjuds som tjänst eller gratis med monetisering).",
+        options: {
+          "Yes, sold or distributed commercially": "Ja, säljs eller distribueras kommersiellt",
+          "Yes, offered as a service (SaaS, cloud, etc.)": "Ja, erbjuds som tjänst (SaaS, moln, etc.)",
+          "Yes, free but we monetize through other means": "Ja, gratis men vi tjänar pengar på annat sätt",
+          "No, internal or private use only": "Nej, endast internt eller privat bruk",
+          Uncertain: "Osäkert",
+        },
+      },
+      q_product_exemption: {
+        question: "Omfattas era produkter redan av något av dessa sektorsspecifika regelområden?",
+        description:
+          "CRA gäller normalt inte för samma omfattning när likvärdiga sektorsspecifika regler redan styr cybersäkerheten. Välj alla som stämmer.",
+        options: {
+          "None of these - no overlapping sector-specific regulation applies":
+            "Inget av dessa - ingen överlappande sektorsspecifik reglering gäller",
+          "Spare parts for replacing components in existing products":
+            "Reservdelar för utbyte av komponenter i befintliga produkter",
+          "Medical devices (covered by MDR/IVDR)": "Medicintekniska produkter (omfattas av MDR/IVDR)",
+          "Aircraft systems (covered by EU 2018/1139)":
+            "Flygsystem (omfattas av EU 2018/1139)",
+          "Radio equipment (covered by RED 2014/53/EU)":
+            "Radioutrustning (omfattas av RED 2014/53/EU)",
+          "Products for national security or defence purposes":
+            "Produkter för nationell säkerhet eller försvarsändamål",
+          Uncertain: "Osäkert",
+        },
+      },
+      q_company_size: {
+        question: "Hur stor är ert företag ungefär?",
+        description:
+          "Detta avgör om ni kan omfattas av lättnader, exempelvis förenklad dokumentation.",
+        options: {
+          "Microenterprise (fewer than 10 employees AND <€2M revenue)":
+            "Mikroföretag (färre än 10 anställda OCH <2 M€ omsättning)",
+          "Small enterprise (10-49 employees AND €2M-€10M revenue)":
+            "Småföretag (10-49 anställda OCH 2-10 M€ omsättning)",
+          "Medium enterprise (50-249 employees AND €10M-€50M revenue)":
+            "Medelstort företag (50-249 anställda OCH 10-50 M€ omsättning)",
+          "Large enterprise (250+ employees OR >€50M revenue)":
+            "Stort företag (250+ anställda ELLER >50 M€ omsättning)",
+          Uncertain: "Osäkert",
+        },
+      },
+      q_risk_assessment: {
+        question:
+          "Genomför ni en dokumenterad cybersäkerhetsriskbedömning innan produkter släpps?",
+        description:
+          "Bilaga I(2)(a): Bedöm risker utifrån avsedd användning, förutsebar användning, driftsmiljö och skyddsvärda tillgångar.",
+        options: {
+          "Yes, comprehensive assessment": "Ja, omfattande bedömning",
+          "Partially - basic assessment only": "Delvis - endast grundläggande bedömning",
+          "No, not yet": "Nej, inte ännu",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_no_known_vulns: {
+        question: "Verifierar ni att produkter släpps utan kända exploaterbara sårbarheter?",
+        description:
+          "Bilaga I(2)(a): Säkerhetstester och sårbarhetsskanning innan produkten släpps på marknaden.",
+        options: {
+          "Yes, always tested before release": "Ja, testas alltid före release",
+          "Usually tested": "Testas vanligtvis",
+          "Rarely tested": "Testas sällan",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_secure_defaults: {
+        question: "Är era produkter säkert konfigurerade som standard?",
+        description:
+          "Bilaga I(2)(b): Säkerhetsfunktioner aktiverade som standard, med möjlighet att återställa till säkert läge.",
+        options: {
+          "Yes, secure by default": "Ja, säkra som standard",
+          "Mostly secure": "Mestadels säkra",
+          "Some features off by default": "Vissa funktioner är avstängda som standard",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_auto_updates: {
+        question: "Har era produkter stöd för automatiska säkerhetsuppdateringar?",
+        description:
+          "Bilaga I(2)(c): Automatiska uppdateringar aktiverade som standard, med tydliga val för opt-out och uppskjutning.",
+        options: {
+          "Yes, automatic with opt-out": "Ja, automatiskt med möjlighet att välja bort",
+          "User must manually check": "Användaren måste kontrollera manuellt",
+          "Only available for enterprise": "Endast tillgängligt för enterprise",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_authentication_impl: {
+        question: "Implementerar era produkter stark autentisering och åtkomstkontroll?",
+        description:
+          "Bilaga I(2)(d): Mekanismer som skyddar mot obehörig åtkomst, inklusive rapportering av försök.",
+        options: {
+          "Yes, strong auth implemented": "Ja, stark autentisering implementerad",
+          "Basic auth only": "Endast grundläggande autentisering",
+          "Limited access control": "Begränsad åtkomstkontroll",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_encryption_impl: {
+        question: "Använder era produkter kryptering för känslig data?",
+        description:
+          "Bilaga I(2)(e): Modern kryptografi för data under överföring och lagring.",
+        options: {
+          "Yes, full encryption": "Ja, full kryptering",
+          "Partial encryption": "Delvis kryptering",
+          "Minimal encryption": "Minimal kryptering",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_data_minimization: {
+        question: "Tillämpas dataminimering i era produkter?",
+        description:
+          "Bilaga I(2)(f): Behandla endast data som är adekvat, relevant och nödvändig för avsett ändamål.",
+        options: {
+          "Yes, strict minimization": "Ja, strikt minimering",
+          "Mostly minimal data": "Mestadels minimal datainsamling",
+          "Collect extra for analysis": "Samlar in extra data för analys",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_supply_chain_due_diligence: {
+        question: "Bedömer ni tredjepartskomponenter och open source-beroenden?",
+        description:
+          "Artikel 13(5): Verifiera CRA-efterlevnad, kontrollera uppdateringshistorik och skanna kända sårbarheter.",
+        options: {
+          "Yes, comprehensive assessment": "Ja, omfattande bedömning",
+          "Basic screening only": "Endast grundläggande granskning",
+          "Minimal review": "Minimal granskning",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_availability_dos: {
+        question: "Har ni motståndsåtgärder mot överbelastningsattacker (DoS)?",
+        description:
+          "Bilaga I(2)(h): Skydda tillgänglighet för viktiga funktioner med DoS-skydd.",
+        options: {
+          "Yes, DoS protection in place": "Ja, DoS-skydd finns på plats",
+          "Basic protection": "Grundläggande skydd",
+          "No DoS protection": "Inget DoS-skydd",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_attack_surface: {
+        question: "Minskar ni attackytan genom att stänga av onödiga funktioner?",
+        description:
+          "Bilaga I(2)(i): Ta bort eller inaktivera onödiga gränssnitt och funktioner som standard.",
+        options: {
+          "Yes, minimal attack surface": "Ja, minimal attackyta",
+          "Most features disabled": "De flesta funktioner är avstängda",
+          "Many features enabled": "Många funktioner är aktiverade",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_physical_resilience: {
+        question: "För hårdvara: implementerar ni fysiskt skydd mot manipulering?",
+        description:
+          "Bilaga I(2)(j): Proportionerligt fysiskt skydd utifrån er hotmodell.",
+        options: {
+          "Yes, physical security measures": "Ja, fysiska säkerhetsåtgärder",
+          "Some basic measures": "Vissa grundläggande åtgärder",
+          "No physical protection": "Inget fysiskt skydd",
+          "N/A - software only": "Ej relevant - endast mjukvara",
+        },
+      },
+      q_sbom: {
+        question: "Skapar och underhåller ni en Software Bill of Materials (SBOM)?",
+        description:
+          "Del II(1): Dokumentera alla komponenter i maskinläsbart format inklusive beroenden på hög nivå.",
+        options: {
+          "Yes, comprehensive SBOM": "Ja, omfattande SBOM",
+          "Partial SBOM": "Delvis SBOM",
+          "No formal SBOM": "Ingen formell SBOM",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_vuln_remediation: {
+        question: "Har ni en process för att åtgärda sårbarheter utan onödigt dröjsmål?",
+        description:
+          "Del II(2): Hantera sårbarheter i tid och separera säkerhetsuppdateringar från funktionsuppdateringar.",
+        options: {
+          "Yes, rapid remediation": "Ja, snabb åtgärd",
+          "Reasonable timelines": "Rimliga tidsramar",
+          "Slow remediation process": "Långsam åtgärdsprocess",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_disclosure_policy_impl: {
+        question: "Har ni en policy för samordnad sårbarhetsrapportering?",
+        description:
+          "Del II(3) och (5): Process för att ta emot och åtgärda sårbarheter från interna och externa källor.",
+        options: {
+          "Yes, documented policy": "Ja, dokumenterad policy",
+          "Informal process": "Informell process",
+          "No formal process": "Ingen formell process",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_contact_point: {
+        question:
+          "Publicerar ni en tydlig kontaktpunkt för rapportering av sårbarheter?",
+        description:
+          "Artikel 13(17): En kontaktpunkt (inte endast automatiserade verktyg) för säkerhetsrapporter.",
+        options: {
+          "Yes, security email/contact": "Ja, säkerhetsmejl/kontakt",
+          "Embedded in documentation": "Inbäddat i dokumentation",
+          "Security team exists": "Säkerhetsteam finns",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_secure_distribution: {
+        question: "Tillhandahåller ni säkra mekanismer för distribution av säkerhetsuppdateringar?",
+        description:
+          "Del II(7): Krypterade kanaler, integritetskontroll och möjlighet till automatisk distribution.",
+        options: {
+          "Yes, secure distribution": "Ja, säker distribution",
+          "Mostly secure": "Mestadels säker",
+          "Basic distribution": "Grundläggande distribution",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_free_updates: {
+        question: "Erbjuder ni säkerhetsuppdateringar kostnadsfritt?",
+        description:
+          "Del II(8): Distribuera utan dröjsmål och utan kostnad (med undantag för skräddarsydda produkter) samt ge rådgivande information.",
+        options: {
+          "Yes, always free": "Ja, alltid kostnadsfritt",
+          "Usually free": "Vanligtvis kostnadsfritt",
+          "Sometimes costs": "Kostar ibland",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_update_availability: {
+        question:
+          "Håller ni säkerhetsuppdateringar tillgängliga under den kravställda supportperioden?",
+        description:
+          "Artikel 13(9): Håll uppdateringar tillgängliga i minst 10 år eller under återstående supportperiod.",
+        options: {
+          "Yes, 10+ year archive": "Ja, arkiv i 10+ år",
+          "5-7 year archive": "Arkiv i 5-7 år",
+          "Less than 5 years": "Mindre än 5 år",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_active_exploit_reporting: {
+        question: "Rapporterar ni aktivt exploaterade sårbarheter till myndigheter?",
+        description:
+          "Artikel 14(1-2): Anmäl till CSIRT och ENISA inom 72 timmar från upptäckt, slutrapport inom 14 dagar.",
+        options: {
+          "Yes, report within 72 hours": "Ja, rapporterar inom 72 timmar",
+          "Report but slower": "Rapporterar, men långsammare",
+          "Never reported": "Har aldrig rapporterat",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_severe_incident_reporting: {
+        question: "Rapporterar ni allvarliga incidenter som påverkar produktsäkerheten?",
+        description:
+          "Artikel 14(3-4): Rapportera allvarliga incidenter (t.ex. skadlig kod) inom 24 timmar till myndigheter.",
+        options: {
+          "Yes, report within 24 hours": "Ja, rapporterar inom 24 timmar",
+          "Report but slower": "Rapporterar, men långsammare",
+          "Never reported": "Har aldrig rapporterat",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_user_notification: {
+        question: "Informerar ni användare om sårbarheter och incidenter?",
+        description:
+          "Artikel 14(8): Informera användare om sårbarheter/incidenter och åtgärder i maskinläsbart format.",
+        options: {
+          "Yes, structured notifications": "Ja, strukturerade notifieringar",
+          "Email notifications": "E-postnotifieringar",
+          "Posted publicly only": "Publiceras endast öppet",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_technical_documentation: {
+        question: "Underhåller ni omfattande teknisk dokumentation?",
+        description:
+          "Artiklar 31 och 28: Design-/utvecklingsdokumentation, SBOM, sårbarhetshantering, bedömning av överensstämmelse och EU-försäkran.",
+        options: {
+          "Yes, complete documentation": "Ja, komplett dokumentation",
+          "Mostly documented": "Mestadels dokumenterat",
+          "Basic documentation": "Grundläggande dokumentation",
+          "I don't know": "Jag vet inte",
+        },
+      },
+      q_support_period: {
+        question: "Definierar och kommunicerar ni en tydlig supportperiod?",
+        description:
+          "Artikel 13(8): Fastställ supportperioden då sårbarheter hanteras och säkerhetsuppdateringar tillhandahålls.",
+        options: {
+          "Yes, clear support period": "Ja, tydlig supportperiod",
+          "Documented but vague": "Dokumenterad men vag",
+          "No defined period": "Ingen definierad period",
+          "I don't know": "Jag vet inte",
+        },
+      },
+    },
     emailSubject: "Resultat från CRA-bedömning",
     emailTitle: "Resultat från CRA-bedömning:",
     emailApplicabilityLabel: "Tillämplighet",

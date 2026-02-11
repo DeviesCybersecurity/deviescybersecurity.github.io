@@ -79,11 +79,12 @@ export const qualificationQuestions = [
   {
     id: 'q_product_exemption',
     category: 'scope',
-    question: 'Do your products fall into any of these categories?',
-    description: 'The CRA does not apply to products with exemptions. Select all that apply.',
+    question: 'Are your products already covered by any of these sector-specific regulatory areas?',
+    description: 'CRA typically does not apply to the same scope when equivalent sector-specific rules already govern cybersecurity. Select all that apply.',
     type: 'multiple',
+    allowMultiple: true,
     options: [
-      'None of these - our products are in scope',
+      'None of these - no overlapping sector-specific regulation applies',
       'Spare parts for replacing components in existing products',
       'Medical devices (covered by MDR/IVDR)',
       'Aircraft systems (covered by EU 2018/1139)',

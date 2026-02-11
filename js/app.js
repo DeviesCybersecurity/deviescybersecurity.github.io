@@ -1,5 +1,4 @@
 import {
-  businessCategories,
   qualificationQuestions,
   detailedQuestions,
   securityMeasures,
@@ -10,6 +9,33 @@ const STORAGE_KEY = "cra_assessment_progress_v1";
 
 const linkedInUrl = "https://www.linkedin.com/company/devies-cybersecurity";
 const servicesUrl = "https://www.devies.se/product-category/cybersecurity/";
+const EXEMPTION_NONE_OPTION = "None of these - no overlapping sector-specific regulation applies";
+const LEGACY_EXEMPTION_NONE_OPTION = "None of these - our products are in scope";
+const EXEMPTION_UNCERTAIN_OPTION = "Uncertain";
+const EXEMPTION_EXCLUSIVE_OPTIONS = new Set([EXEMPTION_NONE_OPTION, EXEMPTION_UNCERTAIN_OPTION]);
+
+const MANUFACTURER_ROLE_OPTIONS = new Set([
+  "Manufacturer (develop/design hardware or software products)",
+  "System Integrator (integrate components into systems)",
+]);
+
+const NON_MANUFACTURER_ROLE_OPTIONS = new Set([
+  "Distributor (sell/distribute products unchanged)",
+  "Critical Infrastructure Operator (energy, water, transport, health)",
+  "Digital Service Provider (cloud, SaaS, online marketplaces)",
+  "Public Authority/Government",
+  "Other",
+]);
+
+const ORGANIZATION_ROLE_HELP_KEYS = {
+  "Manufacturer (develop/design hardware or software products)": "roleHintManufacturer",
+  "System Integrator (integrate components into systems)": "roleHintIntegrator",
+  "Distributor (sell/distribute products unchanged)": "roleHintDistributor",
+  "Critical Infrastructure Operator (energy, water, transport, health)": "roleHintOperator",
+  "Digital Service Provider (cloud, SaaS, online marketplaces)": "roleHintDigitalService",
+  "Public Authority/Government": "roleHintGovernment",
+  Other: "roleHintOther",
+};
 
 const initialState = {
   language: "en",
@@ -25,6 +51,36 @@ const initialState = {
 
 const root = document.getElementById("app");
 let state = loadState();
+let lastRenderedViewKey = "";
+let pendingFocusSelector = "";
+
+function normalizeProductExemptionAnswers(answer) {
+  const values = Array.isArray(answer)
+    ? answer
+    : typeof answer === "string" && answer.trim()
+      ? [answer]
+      : [];
+
+  const normalized = values.filter(
+    (item, index, all) => typeof item === "string" && item.trim() && all.indexOf(item) === index
+  );
+  const normalizedMapped = normalized.map((item) =>
+    item === LEGACY_EXEMPTION_NONE_OPTION ? EXEMPTION_NONE_OPTION : item
+  );
+
+  const exclusiveAnswers = normalizedMapped.filter((item) => EXEMPTION_EXCLUSIVE_OPTIONS.has(item));
+  const specificAnswers = normalizedMapped.filter((item) => !EXEMPTION_EXCLUSIVE_OPTIONS.has(item));
+
+  if (specificAnswers.length > 0) {
+    return specificAnswers;
+  }
+
+  if (exclusiveAnswers.length > 1) {
+    return [exclusiveAnswers[0]];
+  }
+
+  return exclusiveAnswers;
+}
 
 function loadState() {
   try {
@@ -46,6 +102,13 @@ function loadState() {
 
     if (!next.answers || typeof next.answers !== "object") {
       next.answers = {};
+    }
+
+    const exemptionAnswer = normalizeProductExemptionAnswers(next.answers.q_product_exemption);
+    if (exemptionAnswer.length > 0) {
+      next.answers.q_product_exemption = exemptionAnswer;
+    } else if (next.answers.q_product_exemption !== undefined) {
+      delete next.answers.q_product_exemption;
     }
 
     next.qualificationIndex = sanitizeIndex(
@@ -83,12 +146,24 @@ function setState(patch) {
 }
 
 function updateAnswers(questionId, answer) {
+  const nextAnswers = { ...state.answers };
+  const normalizedAnswer =
+    questionId === "q_product_exemption" ? normalizeProductExemptionAnswers(answer) : answer;
+
+  if (
+    normalizedAnswer === undefined ||
+    normalizedAnswer === null ||
+    (typeof normalizedAnswer === "string" && !normalizedAnswer.trim()) ||
+    (Array.isArray(normalizedAnswer) && normalizedAnswer.length === 0)
+  ) {
+    delete nextAnswers[questionId];
+  } else {
+    nextAnswers[questionId] = normalizedAnswer;
+  }
+
   state = {
     ...state,
-    answers: {
-      ...state.answers,
-      [questionId]: answer,
-    },
+    answers: nextAnswers,
   };
   saveState();
 }
@@ -103,6 +178,107 @@ function getActiveQuestionId() {
   }
 
   return "";
+}
+
+function getRenderViewKey() {
+  if (!state.assessmentStarted) {
+    return "intro";
+  }
+
+  if (state.step === "qualify") {
+    return `qualify-${state.qualificationIndex}`;
+  }
+
+  if (state.step === "detailed") {
+    return state.detailedAssessmentStarted ? `detailed-${state.detailedIndex}` : "detailed-intro";
+  }
+
+  return `results-${state.detailedAssessmentCompleted ? "complete" : "partial"}-${
+    state.detailedNudgeDismissed ? "dismissed" : "shown"
+  }`;
+}
+
+function focusPrimaryHeading() {
+  if (!root) {
+    return;
+  }
+
+  const heading = root.querySelector(".main-content h1[tabindex='-1'], .main-content h2[tabindex='-1']");
+  if (heading instanceof HTMLElement) {
+    heading.focus();
+  }
+}
+
+function isAnswerProvided(answer) {
+  if (Array.isArray(answer)) {
+    return answer.length > 0;
+  }
+  return Boolean(answer);
+}
+
+function getQuestionContent(question, t) {
+  const localized = t.questionText?.[question.id];
+  const optionTranslations = localized?.options || {};
+  const options = question.options.map((option) => ({
+    value: option,
+    label: optionTranslations[option] || option,
+  }));
+
+  return {
+    question: localized?.question || question.question,
+    description: localized?.description || question.description || "",
+    options,
+  };
+}
+
+function getOrganizationRoleNote(optionValue, t) {
+  const translationKey = ORGANIZATION_ROLE_HELP_KEYS[optionValue];
+  if (!translationKey) {
+    return "";
+  }
+  return t[translationKey] || "";
+}
+
+function getProductExemptionSelectionState(answer) {
+  const selectedValues = normalizeProductExemptionAnswers(answer);
+  const hasExclusiveSelection = selectedValues.some((value) => EXEMPTION_EXCLUSIVE_OPTIONS.has(value));
+  const hasSpecificSelection = selectedValues.some((value) => !EXEMPTION_EXCLUSIVE_OPTIONS.has(value));
+
+  return {
+    selectedValues,
+    disableExclusiveOptions: hasSpecificSelection,
+    disableSpecificOptions: hasExclusiveSelection,
+  };
+}
+
+function syncProductExemptionUi(answer = state.answers.q_product_exemption) {
+  if (!root) {
+    return;
+  }
+
+  const { disableExclusiveOptions, disableSpecificOptions } = getProductExemptionSelectionState(answer);
+
+  root
+    .querySelectorAll('input[type="checkbox"][data-question="q_product_exemption"]')
+    .forEach((field) => {
+      if (!(field instanceof HTMLInputElement)) {
+        return;
+      }
+
+      const optionType = field.dataset.exemptionOptionType;
+      const shouldDisable =
+        optionType === "exclusive"
+          ? disableExclusiveOptions
+          : optionType === "specific"
+            ? disableSpecificOptions
+            : false;
+
+      field.disabled = shouldDisable;
+      const wrapper = field.closest(".option");
+      if (wrapper) {
+        wrapper.classList.toggle("is-disabled", shouldDisable);
+      }
+    });
 }
 
 function syncOptionSelectionUi(questionId) {
@@ -151,7 +327,7 @@ function syncNextButtonState() {
 
   const nextButton = root.querySelector(buttonSelector);
   if (nextButton instanceof HTMLButtonElement) {
-    nextButton.disabled = !selectedAnswer;
+    nextButton.disabled = !isAnswerProvided(selectedAnswer);
   }
 }
 
@@ -161,6 +337,11 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
   const productExemption = answerSet["q_product_exemption"];
   const companySize = answerSet["q_company_size"];
   const organizationRole = answerSet["q_organization_role"];
+  const productExemptionAnswers = Array.isArray(productExemption)
+    ? productExemption
+    : typeof productExemption === "string" && productExemption
+      ? [productExemption]
+      : [];
 
   let applicable = false;
   let reason = "";
@@ -169,7 +350,7 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
     !organizationRole ||
     !developsProducts ||
     !marketAvailability ||
-    !productExemption ||
+    productExemptionAnswers.length === 0 ||
     !companySize
   ) {
     reason =
@@ -179,29 +360,34 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
     return { applicable, reason };
   }
 
-  const hasExemption =
-    productExemption !== "None of these - our products are in scope" &&
-    productExemption !== "Uncertain";
-
-  const isManufacturer =
+  const hasSectorSpecificCoverage = productExemptionAnswers.some(
+    (answer) => answer !== EXEMPTION_NONE_OPTION && answer !== EXEMPTION_UNCERTAIN_OPTION
+  );
+  const roleSuggestsManufacturer = MANUFACTURER_ROLE_OPTIONS.has(organizationRole);
+  const roleSuggestsNonManufacturer = NON_MANUFACTURER_ROLE_OPTIONS.has(organizationRole);
+  const developsIsManufacturer =
     developsProducts === "Yes, we develop or manufacture such products" ||
     developsProducts === "We do both - develop and distribute";
+  const developsIsNonManufacturer = developsProducts === "No, we only distribute/resell products";
+  const developsUncertain = developsProducts === "Uncertain";
+  const isManufacturer = developsIsManufacturer || (developsUncertain && roleSuggestsManufacturer);
+  const isNonManufacturer = developsIsNonManufacturer || (developsUncertain && roleSuggestsNonManufacturer);
 
   const isMadeAvailableOnMarket =
     marketAvailability === "Yes, sold or distributed commercially" ||
     marketAvailability === "Yes, offered as a service (SaaS, cloud, etc.)" ||
     marketAvailability === "Yes, free but we monetize through other means";
 
-  if (hasExemption) {
+  if (hasSectorSpecificCoverage) {
     reason =
       activeLanguage === "en"
-        ? "Your products appear to fall under CRA exemptions (spare parts, medical devices, aircraft systems, etc.). The CRA does not apply. However, industry-specific regulations may apply instead. Please verify with your relevant sectoral authority."
-        : "Era produkter verkar omfattas av undantag i CRA (t.ex. reservdelar, medicintekniska produkter eller luftfartssystem). Da galler inte CRA. Branschspecifika regler kan dock fortfarande gaella. Verifiera med relevant sektorsmyndighet.";
-  } else if (!isManufacturer && developsProducts !== "Uncertain") {
+        ? "Your products appear to be covered by sector-specific regulatory frameworks (for example medical, aviation, or radio-equipment rules). In those cases, CRA typically does not apply to the same scope. Confirm with your relevant sectoral authority."
+        : "Era produkter verkar omfattas av sektorsspecifika regelverk (t.ex. för medicinteknik, luftfart eller radioutrustning). I sådana fall gäller CRA normalt inte för samma omfattning. Verifiera med relevant sektorsmyndighet.";
+  } else if (isNonManufacturer) {
     reason =
       activeLanguage === "en"
-        ? "Based on your role, the CRA applies primarily to manufacturers. As a distributor or reseller, you have limited obligations. You must ensure products you place on the market comply with CRA (verify manufacturer's compliance). Specific obligations are in Article 19-20."
-        : "Utifrån er roll gäller CRA i första hand tillverkare. Som distributör eller återförsäljare har ni mer begränsade skyldigheter, men ni ska säkerställa att produkter som tillhandahålls på marknaden uppfyller CRA. Se särskilt artiklarna 19-20.";
+        ? "Based on your role and answers, the CRA applies primarily to manufacturers in your case. As a distributor, operator, or service role, you typically have limited obligations. You must still ensure products you place on the market meet CRA requirements (verify manufacturer compliance). Specific obligations are in Article 19-20."
+        : "Utifrån er roll och era svar gäller CRA i ert fall främst tillverkare. Som distributör, operatör eller tjänsteaktör har ni normalt mer begränsade skyldigheter, men ni ska fortfarande säkerställa att produkter som tillhandahålls på marknaden uppfyller CRA. Se särskilt artiklarna 19-20.";
   } else if (!isMadeAvailableOnMarket && marketAvailability !== "Uncertain") {
     reason =
       activeLanguage === "en"
@@ -233,8 +419,8 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
   } else {
     reason =
       activeLanguage === "en"
-        ? "We could not definitively determine your CRA status due to uncertain answers. Please review your responses to determine if you: (1) Develop/manufacture products with digital elements, (2) Make them available on the market, and (3) Don't fall under exemptions. If all are true, you are subject to CRA."
-        : "Vi kunde inte fastställa er CRA-status eftersom flera svar är osäkra. Granska särskilt om ni (1) utvecklar/tillverkar produkter med digitala element, (2) tillhandahåller dem på marknaden och (3) inte omfattas av undantag. Om alla tre stämmer omfattas ni av CRA.";
+        ? "We could not definitively determine your CRA status due to uncertain or mixed answers. Please review whether you: (1) Develop/manufacture products with digital elements, (2) Make them available on the market, (3) Are not already covered by overlapping sector-specific regulation for the same scope, and (4) Have a role aligned with manufacturer obligations."
+        : "Vi kunde inte fastställa er CRA-status eftersom flera svar är osäkra eller motsägelsefulla. Granska särskilt om ni (1) utvecklar/tillverkar produkter med digitala element, (2) tillhandahåller dem på marknaden, (3) inte redan omfattas av överlappande sektorsspecifik reglering för samma omfattning och (4) har en roll som motsvarar tillverkaransvar.";
   }
 
   return { applicable, reason };
@@ -243,7 +429,7 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
 function hasDetailedProgress() {
   return (
     state.detailedIndex > 0 ||
-    detailedQuestions.some((question) => Boolean(state.answers[question.id]))
+    detailedQuestions.some((question) => isAnswerProvided(state.answers[question.id]))
   );
 }
 
@@ -296,7 +482,11 @@ function getImplementationStatus(measureId) {
 
   const lower = answer.toLowerCase();
 
-  if (lower.includes("don't know") || lower.includes("uncertain") || answer === "N/A - software only") {
+  if (answer === "N/A - software only") {
+    return "notApplicable";
+  }
+
+  if (lower.includes("don't know") || lower.includes("uncertain")) {
     return "unknown";
   }
 
@@ -364,6 +554,9 @@ function getImplementationStatus(measureId) {
 }
 
 function getStatusLabel(status, t) {
+  if (status === "notApplicable" && t.notApplicableMeasure) {
+    return t.notApplicableMeasure;
+  }
   if (status === "partial" && t.partiallyImplemented) {
     return t.partiallyImplemented;
   }
@@ -523,7 +716,8 @@ function renderRequirementsStatusOverview(t) {
     notImplemented: 1,
     partial: 2,
     unknown: 3,
-    implemented: 4,
+    notApplicable: 4,
+    implemented: 5,
   };
 
   const sortedMeasures = [...measuresWithStatus].sort((a, b) => {
@@ -539,7 +733,14 @@ function renderRequirementsStatusOverview(t) {
       acc[status] += 1;
       return acc;
     },
-    { implemented: 0, partial: 0, notImplemented: 0, unknown: 0, skipped: 0 }
+    {
+      implemented: 0,
+      partial: 0,
+      notImplemented: 0,
+      unknown: 0,
+      notApplicable: 0,
+      skipped: 0,
+    }
   );
 
   const statusClass = {
@@ -547,6 +748,7 @@ function renderRequirementsStatusOverview(t) {
     partial: "badge badge-yellow",
     notImplemented: "badge badge-red",
     unknown: "badge badge-gray",
+    notApplicable: "badge badge-gray",
     skipped: "badge badge-amber",
   };
 
@@ -559,7 +761,7 @@ function renderRequirementsStatusOverview(t) {
         )}</button>
       </div>
       <div class="status-chips">
-        ${["implemented", "partial", "notImplemented", "unknown", "skipped"]
+        ${["implemented", "partial", "notImplemented", "unknown", "notApplicable", "skipped"]
           .map(
             (status) =>
               `<span class="${statusClass[status]}">${escapeHtml(
@@ -651,7 +853,7 @@ function renderActionCta(t, regulation = false) {
 function renderIntro(t) {
   return `
     <section class="intro">
-      <h1>${escapeHtml(t.introTitle)}</h1>
+      <h1 tabindex="-1">${escapeHtml(t.introTitle)}</h1>
       <p class="lead">${escapeHtml(t.introDesc)}</p>
 
       <div class="grid-3">
@@ -683,46 +885,86 @@ function renderIntro(t) {
 
 function renderQualificationStep(t) {
   const currentQ = qualificationQuestions[state.qualificationIndex];
-  const selected = state.answers[currentQ.id] || "";
+  const selected = state.answers[currentQ.id];
+  const questionContent = getQuestionContent(currentQ, t);
+  const isMultiSelect = Boolean(currentQ.allowMultiple);
+  const isProductExemptionQuestion = currentQ.id === "q_product_exemption";
+  const exemptionState = isProductExemptionQuestion
+    ? getProductExemptionSelectionState(selected)
+    : null;
+  const selectedValues = Array.isArray(selected)
+    ? selected
+    : typeof selected === "string" && selected
+      ? [selected]
+      : [];
   const progress = ((state.qualificationIndex + 1) / qualificationQuestions.length) * 100;
+  const questionTitleId = `question-title-${currentQ.id}`;
+  const questionDescriptionId = `question-description-${currentQ.id}`;
+  const progressLabel = `${t.assessmentProgress}: ${t.qualQuestion} ${state.qualificationIndex + 1} ${t.qualOf} ${
+    qualificationQuestions.length
+  }`;
+  const orderedOptions = isProductExemptionQuestion
+    ? [
+        ...questionContent.options.filter(({ value }) => !EXEMPTION_EXCLUSIVE_OPTIONS.has(value)),
+        ...questionContent.options.filter(({ value }) => EXEMPTION_EXCLUSIVE_OPTIONS.has(value)),
+      ]
+    : questionContent.options;
+  const optionsMarkup = orderedOptions
+    .map(({ value, label }) => {
+      const isExclusiveOption = isProductExemptionQuestion && EXEMPTION_EXCLUSIVE_OPTIONS.has(value);
+      const selectedPool = isProductExemptionQuestion ? exemptionState.selectedValues : selectedValues;
+      const isChecked = selectedPool.includes(value);
+      const isDisabled = isProductExemptionQuestion
+        ? isExclusiveOption
+          ? exemptionState.disableExclusiveOptions
+          : exemptionState.disableSpecificOptions
+        : false;
+      const categoryNote =
+        currentQ.id === "q_organization_role" && getOrganizationRoleNote(value, t)
+          ? `<small>${escapeHtml(getOrganizationRoleNote(value, t))}</small>`
+          : "";
+      const exemptionTypeAttr = isProductExemptionQuestion
+        ? `data-exemption-option-type="${isExclusiveOption ? "exclusive" : "specific"}"`
+        : "";
+      return `
+        <label class="option ${isExclusiveOption ? "option-exclusive" : ""} ${isChecked ? "selected" : ""} ${
+          isDisabled ? "is-disabled" : ""
+        }">
+          <input type="${isMultiSelect ? "checkbox" : "radio"}" data-question="${currentQ.id}" ${exemptionTypeAttr} name="${
+            currentQ.id
+          }" value="${escapeHtml(value)}" ${isChecked ? "checked" : ""} ${isDisabled ? "disabled" : ""} />
+          <span>${escapeHtml(label)}</span>
+          ${categoryNote}
+        </label>
+      `;
+    })
+    .join("");
 
   return `
     <section class="question-screen question-screen-flow">
-      <div class="progress-meta">${escapeHtml(
+      <div class="progress-meta" aria-live="polite">${escapeHtml(
         `${t.qualQuestion} ${state.qualificationIndex + 1} ${t.qualOf} ${qualificationQuestions.length}`
       )}</div>
-      <div class="progress"><span style="width:${progress}%;"></span></div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(
+        progress
+      )}" aria-label="${escapeHtml(progressLabel)}"><span style="width:${progress}%;"></span></div>
 
-      <h2>${escapeHtml(currentQ.question)}</h2>
-      <p>${escapeHtml(currentQ.description || "")}</p>
+      <h2 id="${questionTitleId}" tabindex="-1">${escapeHtml(questionContent.question)}</h2>
+      <p id="${questionDescriptionId}">${escapeHtml(questionContent.description)}</p>
 
-      <div class="options">
-        ${currentQ.options
-          .map((option, index) => {
-            const checked = selected === option ? "checked" : "";
-            const categoryNote =
-              currentQ.id === "q_organization_role" && businessCategories[index]
-                ? `<small>${escapeHtml(businessCategories[index].description)}</small>`
-                : "";
-            return `
-              <label class="option ${checked ? "selected" : ""}">
-                <input type="radio" data-question="${currentQ.id}" name="${currentQ.id}" value="${escapeHtml(
-                  option
-                )}" ${checked} />
-                <span>${escapeHtml(option)}</span>
-                ${categoryNote}
-              </label>
-            `;
-          })
-          .join("")}
-      </div>
+      <fieldset class="options" role="${isMultiSelect ? "group" : "radiogroup"}" aria-labelledby="${questionTitleId}" aria-describedby="${questionDescriptionId}">
+        <legend class="sr-only">${escapeHtml(
+          isMultiSelect ? t.chooseAnyOptions : t.chooseOneOption
+        )}</legend>
+        ${optionsMarkup}
+      </fieldset>
 
       <div class="nav-row">
         <button data-action="qual-back" class="btn btn-ghost" ${
           state.qualificationIndex === 0 ? "disabled" : ""
         }>${escapeHtml(t.backButton)}</button>
         <button data-action="qual-next" class="btn btn-primary" ${
-          selected ? "" : "disabled"
+          isAnswerProvided(selected) ? "" : "disabled"
         }>${escapeHtml(
           state.qualificationIndex < qualificationQuestions.length - 1 ? t.nextButton : t.finishButton
         )}</button>
@@ -735,7 +977,7 @@ function renderDetailedStep(t) {
   if (!state.detailedAssessmentStarted) {
     return `
       <section class="question-screen question-screen-intro">
-        <h2>${escapeHtml(t.assessmentIntroTitle)}</h2>
+        <h2 tabindex="-1">${escapeHtml(t.assessmentIntroTitle)}</h2>
         <p>${escapeHtml(t.assessmentIntroDesc)}</p>
         <p>${escapeHtml(t.assessmentIntroNote)}</p>
         <div class="nav-row nav-row-wrap">
@@ -755,33 +997,42 @@ function renderDetailedStep(t) {
 
   const currentQ = detailedQuestions[state.detailedIndex];
   const selected = state.answers[currentQ.id] || "";
+  const questionContent = getQuestionContent(currentQ, t);
   const progress = ((state.detailedIndex + 1) / detailedQuestions.length) * 100;
+  const questionTitleId = `question-title-${currentQ.id}`;
+  const questionDescriptionId = `question-description-${currentQ.id}`;
+  const progressLabel = `${t.assessmentProgress}: ${t.qualQuestion} ${state.detailedIndex + 1} ${t.qualOf} ${
+    detailedQuestions.length
+  }`;
 
   return `
     <section class="question-screen question-screen-flow">
-      <div class="progress-meta">${escapeHtml(
+      <div class="progress-meta" aria-live="polite">${escapeHtml(
         `${t.qualQuestion} ${state.detailedIndex + 1} ${t.qualOf} ${detailedQuestions.length}`
       )}</div>
-      <div class="progress"><span style="width:${progress}%;"></span></div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(
+        progress
+      )}" aria-label="${escapeHtml(progressLabel)}"><span style="width:${progress}%;"></span></div>
 
-      <h2>${escapeHtml(currentQ.question)}</h2>
-      <p>${escapeHtml(currentQ.description || "")}</p>
+      <h2 id="${questionTitleId}" tabindex="-1">${escapeHtml(questionContent.question)}</h2>
+      <p id="${questionDescriptionId}">${escapeHtml(questionContent.description)}</p>
 
-      <div class="options">
-        ${currentQ.options
-          .map((option) => {
-            const checked = selected === option ? "checked" : "";
+      <fieldset class="options" role="radiogroup" aria-labelledby="${questionTitleId}" aria-describedby="${questionDescriptionId}">
+        <legend class="sr-only">${escapeHtml(t.chooseOneOption)}</legend>
+        ${questionContent.options
+          .map(({ value, label }) => {
+            const checked = selected === value ? "checked" : "";
             return `
               <label class="option ${checked ? "selected" : ""}">
                 <input type="radio" data-question="${currentQ.id}" name="${currentQ.id}" value="${escapeHtml(
-                  option
+                  value
                 )}" ${checked} />
-                <span>${escapeHtml(option)}</span>
+                <span>${escapeHtml(label)}</span>
               </label>
             `;
           })
           .join("")}
-      </div>
+      </fieldset>
 
       <div class="nav-row nav-row-wrap">
         <button data-action="detailed-back" class="btn btn-ghost">${escapeHtml(t.backButton)}</button>
@@ -855,7 +1106,7 @@ function renderResultsStep(t) {
 
   return `
     <section class="results">
-      <h1>${escapeHtml(t.resultTitle)}</h1>
+      <h1 tabindex="-1">${escapeHtml(t.resultTitle)}</h1>
       <div class="applicability ${applicability.applicable ? "applicable" : "not-applicable"}">
         <h2>${escapeHtml(applicability.applicable ? t.applicable : t.notApplicable)}</h2>
         <p>${escapeHtml(applicability.reason)}</p>
@@ -883,6 +1134,7 @@ function render() {
 
   const t = translations[state.language] || translations.en;
   const pageStepClass = !state.assessmentStarted ? "step-intro" : `step-${state.step}`;
+  const nextViewKey = getRenderViewKey();
 
   let bodyHtml = "";
   if (!state.assessmentStarted) {
@@ -899,9 +1151,15 @@ function render() {
     <div class="page ${pageStepClass}">
       <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
       <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
-      <div class="language-toggle no-print">
+      <div class="language-toggle no-print" role="group" aria-label="${escapeHtml(
+        t.languageSelectorLabel
+      )}">
         <span class="${state.language === "en" ? "active" : ""}">EN</span>
-        <button data-action="toggle-language" class="toggle" aria-label="Toggle language">
+        <button data-action="toggle-language" class="toggle" type="button" aria-pressed="${
+          state.language === "sv"
+        }" aria-label="${escapeHtml(
+          state.language === "en" ? t.switchToSwedish : t.switchToEnglish
+        )}">
           <span class="knob ${state.language === "sv" ? "right" : ""}"></span>
         </button>
         <span class="${state.language === "sv" ? "active" : ""}">SV</span>
@@ -913,11 +1171,26 @@ function render() {
         </div>
       </header>
 
-      <main class="main-content">
+      <main class="main-content" id="main-content">
         ${bodyHtml}
       </main>
     </div>
   `;
+
+  document.documentElement.lang = state.language;
+  syncProductExemptionUi();
+
+  if (pendingFocusSelector) {
+    const focusTarget = root.querySelector(pendingFocusSelector);
+    if (focusTarget instanceof HTMLElement) {
+      focusTarget.focus();
+    }
+    pendingFocusSelector = "";
+  } else if (lastRenderedViewKey && nextViewKey !== lastRenderedViewKey) {
+    focusPrimaryHeading();
+  }
+
+  lastRenderedViewKey = nextViewKey;
 }
 
 root?.addEventListener("click", (event) => {
@@ -938,6 +1211,7 @@ root?.addEventListener("click", (event) => {
   switch (action) {
     case "toggle-language": {
       const nextLanguage = state.language === "en" ? "sv" : "en";
+      pendingFocusSelector = '[data-action="toggle-language"]';
       setState({ language: nextLanguage });
       break;
     }
@@ -953,7 +1227,7 @@ root?.addEventListener("click", (event) => {
     }
     case "qual-next": {
       const currentQ = qualificationQuestions[state.qualificationIndex];
-      if (!state.answers[currentQ.id]) {
+      if (!isAnswerProvided(state.answers[currentQ.id])) {
         break;
       }
 
@@ -1009,7 +1283,7 @@ root?.addEventListener("click", (event) => {
     }
     case "detailed-next": {
       const currentQ = detailedQuestions[state.detailedIndex];
-      if (!state.answers[currentQ.id]) {
+      if (!isAnswerProvided(state.answers[currentQ.id])) {
         break;
       }
 
@@ -1059,12 +1333,50 @@ root?.addEventListener("change", (event) => {
     return;
   }
 
-  if (input.type !== "radio" || !input.dataset.question) {
+  if ((input.type !== "radio" && input.type !== "checkbox") || !input.dataset.question) {
     return;
   }
 
-  updateAnswers(input.dataset.question, input.value);
-  syncOptionSelectionUi(input.dataset.question);
+  const questionId = input.dataset.question;
+
+  if (input.type === "checkbox") {
+    const safeQuestionId =
+      typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(questionId)
+        : questionId;
+    let checkedValues = Array.from(
+      root?.querySelectorAll(`input[type="checkbox"][name="${safeQuestionId}"]:checked`) || []
+    )
+      .filter((field) => field instanceof HTMLInputElement)
+      .map((field) => field.value);
+
+    if (questionId === "q_product_exemption") {
+      if (EXEMPTION_EXCLUSIVE_OPTIONS.has(input.value)) {
+        checkedValues = input.checked ? [input.value] : [];
+      } else {
+        checkedValues = checkedValues.filter(
+          (value) => !EXEMPTION_EXCLUSIVE_OPTIONS.has(value)
+        );
+      }
+      checkedValues = normalizeProductExemptionAnswers(checkedValues);
+
+      const checkboxes = root?.querySelectorAll(`input[type="checkbox"][name="${safeQuestionId}"]`) || [];
+      checkboxes.forEach((field) => {
+        if (field instanceof HTMLInputElement) {
+          field.checked = checkedValues.includes(field.value);
+        }
+      });
+    }
+
+    updateAnswers(questionId, checkedValues.length > 0 ? checkedValues : undefined);
+  } else {
+    updateAnswers(questionId, input.value);
+  }
+
+  syncOptionSelectionUi(questionId);
+  if (questionId === "q_product_exemption") {
+    syncProductExemptionUi();
+  }
   syncNextButtonState();
 });
 
