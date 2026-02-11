@@ -6,6 +6,8 @@ import {
 import { translations } from "./translations.js";
 
 const STORAGE_KEY = "cra_assessment_progress_v1";
+const DEV_NOTICE_DISMISSED_KEY = "cra_dev_notice_dismissed_v1";
+const SHOW_DEVELOPMENT_NOTICE = true;
 
 const linkedInUrl = "https://www.linkedin.com/company/devies-cybersecurity";
 const servicesUrl = "https://www.devies.se/product-category/cybersecurity/";
@@ -53,6 +55,24 @@ const root = document.getElementById("app");
 let state = loadState();
 let lastRenderedViewKey = "";
 let pendingFocusSelector = "";
+let developmentNoticeDismissed = loadDevelopmentNoticeDismissed();
+
+function loadDevelopmentNoticeDismissed() {
+  try {
+    return localStorage.getItem(DEV_NOTICE_DISMISSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function dismissDevelopmentNotice() {
+  developmentNoticeDismissed = true;
+  try {
+    localStorage.setItem(DEV_NOTICE_DISMISSED_KEY, "1");
+  } catch {
+    // Ignore persistence errors (for example private browsing restrictions).
+  }
+}
 
 function normalizeProductExemptionAnswers(answer) {
   const values = Array.isArray(answer)
@@ -720,13 +740,7 @@ function renderRequirementsStatusOverview(t) {
     implemented: 5,
   };
 
-  const sortedMeasures = [...measuresWithStatus].sort((a, b) => {
-    const orderDiff = statusOrder[a.status] - statusOrder[b.status];
-    if (orderDiff !== 0) {
-      return orderDiff;
-    }
-    return a.title.localeCompare(b.title);
-  });
+  const categoryKeys = Array.from(new Set(measuresWithStatus.map(({ measure }) => measure.category)));
 
   const statusCounts = measuresWithStatus.reduce(
     (acc, { status }) => {
@@ -752,6 +766,42 @@ function renderRequirementsStatusOverview(t) {
     skipped: "badge badge-amber",
   };
 
+  const groupedMeasuresHtml = categoryKeys
+    .map((categoryKey) => {
+      const categoryMeasures = measuresWithStatus
+        .filter(({ measure }) => measure.category === categoryKey)
+        .sort((a, b) => {
+          const orderDiff = statusOrder[a.status] - statusOrder[b.status];
+          if (orderDiff !== 0) {
+            return orderDiff;
+          }
+          return a.title.localeCompare(b.title);
+        });
+
+      return `
+        <section class="overview-category">
+          <div class="overview-category-head">
+            <h4>${escapeHtml(t[categoryKey] || categoryKey)}</h4>
+            <span class="badge badge-inline">${escapeHtml(String(categoryMeasures.length))}</span>
+          </div>
+          <div class="measure-list compact">
+            ${categoryMeasures
+              .map(
+                ({ measure, status, title }) => `
+                <div class="measure-card ${status === "skipped" ? "skipped" : ""}">
+                  <div>${escapeHtml(title)}</div>
+                  <span class="${statusClass[status]}">${escapeHtml(getStatusLabel(status, t))}</span>
+                  <p>${escapeHtml(measure.description)}</p>
+                </div>
+              `
+              )
+              .join("")}
+          </div>
+        </section>
+      `;
+    })
+    .join("");
+
   return `
     <section class="panel panel-muted">
       <div class="panel-row">
@@ -771,19 +821,9 @@ function renderRequirementsStatusOverview(t) {
           .join("")}
       </div>
       <details>
-        <summary>${escapeHtml(t.skippedRequirementsSummary)} (${sortedMeasures.length})</summary>
-        <div class="measure-list compact">
-          ${sortedMeasures
-            .map(
-              ({ measure, status, title }) => `
-              <div class="measure-card ${status === "skipped" ? "skipped" : ""}">
-                <div>${escapeHtml(title)}</div>
-                <span class="${statusClass[status]}">${escapeHtml(getStatusLabel(status, t))}</span>
-                <p>${escapeHtml(measure.description)}</p>
-              </div>
-            `
-            )
-            .join("")}
+        <summary>${escapeHtml(t.skippedRequirementsSummary)} (${measuresWithStatus.length})</summary>
+        <div class="measure-groups">
+          ${groupedMeasuresHtml}
         </div>
       </details>
     </section>
@@ -819,6 +859,7 @@ function renderDetailedBreakdown(t, bestPracticeOnly) {
                             getStatusLabel(status, t)
                           )}</span>
                         </div>
+                        <p class="measure-meta">${escapeHtml(`${t.category}: ${t[measure.category] || measure.category}`)}</p>
                         <p>${escapeHtml(measure.description)}</p>
                       </article>
                     `;
@@ -853,33 +894,52 @@ function renderActionCta(t, regulation = false) {
 function renderIntro(t) {
   return `
     <section class="intro">
+      <p class="intro-kicker">${escapeHtml(t.introKicker)}</p>
       <h1 tabindex="-1">${escapeHtml(t.introTitle)}</h1>
       <p class="lead">${escapeHtml(t.introDesc)}</p>
 
-      <div class="grid-3">
-        <article><h3>${escapeHtml(t.usp1Title)}</h3><p>${escapeHtml(t.usp1Desc)}</p></article>
-        <article><h3>${escapeHtml(t.usp2Title)}</h3><p>${escapeHtml(t.usp2Desc)}</p></article>
-        <article><h3>${escapeHtml(t.usp3Title)}</h3><p>${escapeHtml(t.usp3Desc)}</p></article>
-      </div>
-
-      <div class="panel panel-muted">
-        <h2>${escapeHtml(t.introWhoTitle)}</h2>
-        <ul>
-          <li>${escapeHtml(t.introWho1)}</li>
-          <li>${escapeHtml(t.introWho2)}</li>
-          <li>${escapeHtml(t.introWho3)}</li>
-          <li>${escapeHtml(t.introWho4)}</li>
-        </ul>
-      </div>
+      <ul class="intro-meta">
+        <li>
+          <span>${escapeHtml(t.introTimeLabel)}</span>
+          <strong>${escapeHtml(t.introTimeValue)}</strong>
+        </li>
+        <li>
+          <span>${escapeHtml(t.introPrivacyLabel)}</span>
+          <strong>${escapeHtml(t.introPrivacyValue)}</strong>
+        </li>
+        <li>
+          <span>${escapeHtml(t.introCostLabel)}</span>
+          <strong>${escapeHtml(t.introCostValue)}</strong>
+        </li>
+      </ul>
 
       <button data-action="start-assessment" class="btn btn-primary btn-lg">${escapeHtml(
         t.introButton
       )}</button>
 
-      <div class="panel panel-muted note">
+      <div class="intro-disclaimer">
         <p><strong>${escapeHtml(t.noteLabel)}</strong> ${escapeHtml(t.introDisclaimer)}</p>
       </div>
     </section>
+  `;
+}
+
+function renderDevelopmentNotice(t) {
+  if (!SHOW_DEVELOPMENT_NOTICE || developmentNoticeDismissed) {
+    return "";
+  }
+
+  return `
+    <div class="dev-notice-backdrop no-print" role="presentation">
+      <section class="dev-notice" role="dialog" aria-modal="true" aria-labelledby="development-notice-title">
+        <p class="dev-notice-kicker">${escapeHtml(t.developmentNoticeKicker)}</p>
+        <h2 id="development-notice-title">${escapeHtml(t.developmentNoticeTitle)}</h2>
+        <p>${escapeHtml(t.developmentNoticeBody)}</p>
+        <button data-action="dismiss-development-notice" class="btn btn-primary" type="button">${escapeHtml(
+          t.developmentNoticeButton
+        )}</button>
+      </section>
+    </div>
   `;
 }
 
@@ -1174,6 +1234,8 @@ function render() {
       <main class="main-content" id="main-content">
         ${bodyHtml}
       </main>
+
+      ${renderDevelopmentNotice(t)}
     </div>
   `;
 
@@ -1320,6 +1382,11 @@ root?.addEventListener("click", (event) => {
       const subject = encodeURIComponent(t.emailSubject);
       const body = generateEmailBody(t, applicability);
       window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      break;
+    }
+    case "dismiss-development-notice": {
+      dismissDevelopmentNotice();
+      render();
       break;
     }
     default:

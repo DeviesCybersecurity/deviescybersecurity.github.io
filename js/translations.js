@@ -3,8 +3,9 @@
 export const translations = {
   en: {
     // Intro Step
+    introKicker: "CRA quick check",
     introTitle: "Do you fall within the scope of the Cyber Resilience Act?",
-    introDesc: "The CRA applies to many products with digital elements, but not all. Take this preliminary assessment to get an indication of whether your product is likely affected.",
+    introDesc: "Answer a few questions to get a fast, preliminary indication.",
     usp1Title: "Check applicability",
     usp1Desc: "Quickly determine if your software or hardware is likely to be classified as a \"product with digital elements\" under the new regulation.",
     usp2Title: "Understand potential impact",
@@ -19,10 +20,16 @@ export const translations = {
     introTimeLabel: "Time",
     introPrivacyLabel: "Privacy",
     introCostLabel: "Cost",
-    introNote: "Complete a comprehensive assessment of your organization's cybersecurity measures and compare them against CRA requirements.",
+    introTimeValue: "2-3 minutes",
+    introPrivacyValue: "Your answers stay in your browser",
+    introCostValue: "Free",
     introButton: "Start assessment",
     introDisclaimer: "This tool provides a preliminary and non-binding indication based on your inputs. It is for general informational purposes only, does not constitute legal advice, and should not be relied on as the sole basis for regulatory or compliance decisions. Use of this tool does not create a client relationship, and no liability is accepted for actions taken based on its results. Always consult qualified legal counsel for definitive advice.",
-    noteLabel: "Note:",
+    noteLabel: "Disclaimer:",
+    developmentNoticeKicker: "Important",
+    developmentNoticeTitle: "This tool is still in development",
+    developmentNoticeBody: "You are viewing an early public version. Content, logic, and results may change while we continue improving the assessment.",
+    developmentNoticeButton: "I understand",
 
     // Qualification
     qualQuestion: "Question",
@@ -170,8 +177,9 @@ export const translations = {
   },
   sv: {
     // Intro Step
+    introKicker: "Snabb CRA-koll",
     introTitle: "Omfattas du av Cyber Resilience Act?",
-    introDesc: "CRA gäller många produkter med digitala element, men inte alla. Gör denna preliminära bedömning för att få en indikation på om din produkt sannolikt omfattas.",
+    introDesc: "Svara på några frågor och få en snabb, preliminär indikation.",
     usp1Title: "Kontrollera tillämplighet",
     usp1Desc: "Avgör snabbt om din mjukvara eller hårdvara sannolikt klassas som en \"produkt med digitala element\" enligt den nya förordningen.",
     usp2Title: "Förstå möjlig påverkan",
@@ -186,10 +194,16 @@ export const translations = {
     introTimeLabel: "Tid",
     introPrivacyLabel: "Integritet",
     introCostLabel: "Kostnad",
-    introNote: "Genomför en omfattande bedömning av organisationens säkerhetsåtgärder och jämför dem med kraven i CRA.",
+    introTimeValue: "2-3 minuter",
+    introPrivacyValue: "Dina svar stannar i din webbläsare",
+    introCostValue: "Kostnadsfritt",
     introButton: "Starta bedömning",
     introDisclaimer: "Detta verktyg ger endast en preliminär och icke-bindande indikation baserad på dina svar. Det är endast avsett som allmän information, utgör inte juridisk rådgivning och ska inte användas som enda grund för regulatoriska eller compliance-relaterade beslut. Användning av verktyget skapar inget klientförhållande, och inget ansvar accepteras för åtgärder som vidtas baserat på resultatet. Rådfråga alltid kvalificerad juridisk rådgivare för definitiv bedömning.",
     noteLabel: "Obs:",
+    developmentNoticeKicker: "Viktigt",
+    developmentNoticeTitle: "Detta verktyg är fortfarande under utveckling",
+    developmentNoticeBody: "Du använder en tidig publik version. Innehåll, logik och resultat kan förändras medan vi fortsätter förbättra bedömningen.",
+    developmentNoticeButton: "Jag förstår",
 
     // Qualification
     qualQuestion: "Fråga",
