@@ -1,7 +1,5 @@
 import {
   qualificationQuestions,
-  detailedQuestions,
-  securityMeasures,
 } from "./cyberResilienceData.js";
 import { translations } from "./translations.js";
 
@@ -10,7 +8,7 @@ const DEV_NOTICE_DISMISSED_KEY = "cra_dev_notice_dismissed_v1";
 const SHOW_DEVELOPMENT_NOTICE = true;
 
 const linkedInUrl = "https://www.linkedin.com/company/devies-cybersecurity";
-const servicesUrl = "https://www.devies.se/product-category/cybersecurity/";
+const craCrashCourseUrl = "https://www.devies.se/product/cyber-resilience-act-cra-crash-course/";
 const EXEMPTION_NONE_OPTION = "None of these - no overlapping sector-specific regulation applies";
 const LEGACY_EXEMPTION_NONE_OPTION = "None of these - our products are in scope";
 const EXEMPTION_UNCERTAIN_OPTION = "Uncertain";
@@ -39,16 +37,119 @@ const ORGANIZATION_ROLE_HELP_KEYS = {
   Other: "roleHintOther",
 };
 
+const REQUIRED_AREA_MODEL = [
+  {
+    id: "area_risk",
+    labelKey: "requiredAreaRiskTitle",
+    descriptionKey: "requiredAreaRiskDesc",
+    requirementType: "always_required",
+  },
+  {
+    id: "area_secure_design",
+    labelKey: "requiredAreaSecureDesignTitle",
+    descriptionKey: "requiredAreaSecureDesignDesc",
+    requirementType: "risk_conditioned",
+  },
+  {
+    id: "area_vuln",
+    labelKey: "requiredAreaVulnerabilityTitle",
+    descriptionKey: "requiredAreaVulnerabilityDesc",
+    requirementType: "always_required",
+  },
+  {
+    id: "area_updates",
+    labelKey: "requiredAreaUpdatesTitle",
+    descriptionKey: "requiredAreaUpdatesDesc",
+    requirementType: "always_required",
+  },
+  {
+    id: "area_incident",
+    labelKey: "requiredAreaIncidentTitle",
+    descriptionKey: "requiredAreaIncidentDesc",
+    requirementType: "always_required",
+  },
+  {
+    id: "area_user_comms",
+    labelKey: "requiredAreaUserCommsTitle",
+    descriptionKey: "requiredAreaUserCommsDesc",
+    requirementType: "risk_conditioned",
+  },
+  {
+    id: "area_supply_chain",
+    labelKey: "requiredAreaSupplyChainTitle",
+    descriptionKey: "requiredAreaSupplyChainDesc",
+    requirementType: "risk_conditioned",
+  },
+  {
+    id: "area_docs",
+    labelKey: "requiredAreaDocumentationTitle",
+    descriptionKey: "requiredAreaDocumentationDesc",
+    requirementType: "always_required",
+  },
+];
+
+const CRA_DEADLINES = [
+  {
+    id: "conformity",
+    dateIso: "2026-06-11",
+    titleKey: "deadlineConformityTitle",
+    descriptionKey: "timelineDateConformityDesc",
+    introLabelKey: "introDeadlineFirst",
+  },
+  {
+    id: "reporting",
+    dateIso: "2026-09-11",
+    titleKey: "deadlineReportingTitle",
+    descriptionKey: "timelineDateReportingDesc",
+    introLabelKey: "introDeadlineSecond",
+  },
+  {
+    id: "general",
+    dateIso: "2027-12-11",
+    titleKey: "deadlineGeneralTitle",
+    descriptionKey: "timelineDateGeneralDesc",
+  },
+  {
+    id: "certificates",
+    dateIso: "2028-06-11",
+    titleKey: "deadlineCertificatesTitle",
+    descriptionKey: "timelineDateCertificatesDesc",
+  },
+];
+
+const CRA_FLOW_STEPS = [
+  {
+    id: "now",
+    titleKey: "flowStepNowTitle",
+    descriptionKey: "flowStepNowDesc",
+    dateLabelKey: "flowNowLabel",
+  },
+  {
+    id: "first",
+    titleKey: "flowStepFirstTitle",
+    descriptionKey: "flowStepFirstDesc",
+    dateIso: "2026-06-11",
+  },
+  {
+    id: "second",
+    titleKey: "flowStepSecondTitle",
+    descriptionKey: "flowStepSecondDesc",
+    dateIso: "2026-09-11",
+  },
+  {
+    id: "general",
+    titleKey: "flowStepGeneralTitle",
+    descriptionKey: "flowStepGeneralDesc",
+    dateIso: "2027-12-11",
+  },
+];
+
 const initialState = {
   language: "en",
   step: "qualify",
   answers: {},
   qualificationIndex: 0,
-  detailedIndex: 0,
   assessmentStarted: false,
-  detailedAssessmentCompleted: false,
-  detailedAssessmentStarted: false,
-  detailedNudgeDismissed: false,
 };
 
 const root = document.getElementById("app");
@@ -116,9 +217,7 @@ function loadState() {
     };
 
     next.language = next.language === "sv" ? "sv" : "en";
-    next.step = ["qualify", "detailed", "results"].includes(next.step)
-      ? next.step
-      : "qualify";
+    next.step = ["qualify", "results"].includes(next.step) ? next.step : "qualify";
 
     if (!next.answers || typeof next.answers !== "object") {
       next.answers = {};
@@ -135,11 +234,7 @@ function loadState() {
       next.qualificationIndex,
       qualificationQuestions.length
     );
-    next.detailedIndex = sanitizeIndex(next.detailedIndex, detailedQuestions.length);
     next.assessmentStarted = Boolean(next.assessmentStarted);
-    next.detailedAssessmentCompleted = Boolean(next.detailedAssessmentCompleted);
-    next.detailedAssessmentStarted = Boolean(next.detailedAssessmentStarted);
-    next.detailedNudgeDismissed = Boolean(next.detailedNudgeDismissed);
 
     return next;
   } catch {
@@ -193,10 +288,6 @@ function getActiveQuestionId() {
     return qualificationQuestions[state.qualificationIndex]?.id || "";
   }
 
-  if (state.step === "detailed" && state.detailedAssessmentStarted) {
-    return detailedQuestions[state.detailedIndex]?.id || "";
-  }
-
   return "";
 }
 
@@ -209,13 +300,7 @@ function getRenderViewKey() {
     return `qualify-${state.qualificationIndex}`;
   }
 
-  if (state.step === "detailed") {
-    return state.detailedAssessmentStarted ? `detailed-${state.detailedIndex}` : "detailed-intro";
-  }
-
-  return `results-${state.detailedAssessmentCompleted ? "complete" : "partial"}-${
-    state.detailedNudgeDismissed ? "dismissed" : "shown"
-  }`;
+  return "results";
 }
 
 function focusPrimaryHeading() {
@@ -238,6 +323,7 @@ function isAnswerProvided(answer) {
 
 function getQuestionContent(question, t) {
   const localized = t.questionText?.[question.id];
+
   const optionTranslations = localized?.options || {};
   const options = question.options.map((option) => ({
     value: option,
@@ -334,12 +420,7 @@ function syncNextButtonState() {
   }
 
   const selectedAnswer = state.answers[activeQuestionId];
-  const buttonSelector =
-    state.step === "qualify"
-      ? '[data-action="qual-next"]'
-      : state.step === "detailed" && state.detailedAssessmentStarted
-        ? '[data-action="detailed-next"]'
-        : "";
+  const buttonSelector = state.step === "qualify" ? '[data-action="qual-next"]' : "";
 
   if (!buttonSelector) {
     return;
@@ -375,8 +456,8 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
   ) {
     reason =
       activeLanguage === "en"
-        ? "Applicability could not be determined. Please complete all qualification questions to see your CRA status."
-        : "Vi kunde inte avgöra tillämpligheten. Besvara alla kvalificeringsfrågor för att se er CRA-status.";
+        ? "Complete all qualification questions to see your CRA status."
+        : "Besvara alla kvalificeringsfrågor för att se er CRA-status.";
     return { applicable, reason };
   }
 
@@ -401,18 +482,18 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
   if (hasSectorSpecificCoverage) {
     reason =
       activeLanguage === "en"
-        ? "Your products appear to be covered by sector-specific regulatory frameworks (for example medical, aviation, or radio-equipment rules). In those cases, CRA typically does not apply to the same scope. Confirm with your relevant sectoral authority."
-        : "Era produkter verkar omfattas av sektorsspecifika regelverk (t.ex. för medicinteknik, luftfart eller radioutrustning). I sådana fall gäller CRA normalt inte för samma omfattning. Verifiera med relevant sektorsmyndighet.";
+        ? "You selected sector-specific regulation. CRA is usually not applicable to the same scope, but overlap should still be verified."
+        : "Ni har valt sektorsspecifik reglering. CRA gäller normalt inte för samma omfattning, men eventuell överlappning bör ändå verifieras.";
   } else if (isNonManufacturer) {
     reason =
       activeLanguage === "en"
-        ? "Based on your role and answers, the CRA applies primarily to manufacturers in your case. As a distributor, operator, or service role, you typically have limited obligations. You must still ensure products you place on the market meet CRA requirements (verify manufacturer compliance). Specific obligations are in Article 19-20."
-        : "Utifrån er roll och era svar gäller CRA i ert fall främst tillverkare. Som distributör, operatör eller tjänsteaktör har ni normalt mer begränsade skyldigheter, men ni ska fortfarande säkerställa att produkter som tillhandahålls på marknaden uppfyller CRA. Se särskilt artiklarna 19-20.";
+        ? "For your role, CRA obligations are usually more limited than for manufacturers. You still need a clear due-diligence process for products you place on the market."
+        : "För er roll är CRA-skyldigheterna normalt mer begränsade än för tillverkare. Ni behöver ändå en tydlig due diligence-process för produkter ni tillhandahåller på marknaden.";
   } else if (!isMadeAvailableOnMarket && marketAvailability !== "Uncertain") {
     reason =
       activeLanguage === "en"
-        ? "If products are developed exclusively for internal or private use (not made available on the market), the CRA does not apply. However, if you plan to offer them commercially in the future, CRA obligations will apply."
-        : "Om produkter enbart utvecklas för internt eller privat bruk (och inte tillhandahålls på marknaden) gäller inte CRA. Om ni senare erbjuder dem kommersiellt blir CRA-kraven tillämpliga.";
+        ? "Products used only internally are usually outside CRA scope. If you later place them on the market, CRA obligations apply."
+        : "Produkter som bara används internt ligger normalt utanför CRA:s omfattning. Om ni senare tillhandahåller dem på marknaden blir CRA-kraven tillämpliga.";
   } else if (isManufacturer && isMadeAvailableOnMarket) {
     applicable = true;
 
@@ -432,155 +513,18 @@ function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
 
     reason =
       activeLanguage === "en"
-        ? "Your organization is subject to the Cyber Resilience Act. As a manufacturer placing products with digital elements on the market, you must comply with all essential cybersecurity requirements (Article 13) and vulnerability handling requirements (Article 14). Proceed to the assessment to understand your specific obligations." +
+        ? "CRA likely applies. As a manufacturer placing products with digital elements on the market, you need coordinated implementation across cybersecurity, vulnerability handling, and documentation." +
           reliefSummary
-        : "Er organisation omfattas av Cyber Resilience Act. Som tillverkare som tillhandahåller produkter med digitala element på marknaden ska ni uppfylla väsentliga cybersäkerhetskrav (artikel 13) och krav för sårbarhetshantering (artikel 14)." +
+        : "CRA är sannolikt tillämplig. Som tillverkare som tillhandahåller produkter med digitala element på marknaden behöver ni en samordnad implementering för cybersäkerhet, sårbarhetshantering och dokumentation." +
           reliefSummary;
   } else {
     reason =
       activeLanguage === "en"
-        ? "We could not definitively determine your CRA status due to uncertain or mixed answers. Please review whether you: (1) Develop/manufacture products with digital elements, (2) Make them available on the market, (3) Are not already covered by overlapping sector-specific regulation for the same scope, and (4) Have a role aligned with manufacturer obligations."
-        : "Vi kunde inte fastställa er CRA-status eftersom flera svar är osäkra eller motsägelsefulla. Granska särskilt om ni (1) utvecklar/tillverkar produkter med digitala element, (2) tillhandahåller dem på marknaden, (3) inte redan omfattas av överlappande sektorsspecifik reglering för samma omfattning och (4) har en roll som motsvarar tillverkaransvar.";
+        ? "CRA status is uncertain due to mixed answers. Review role, market placement, and sector-specific overlap."
+        : "CRA-status är osäker på grund av blandade svar. Granska roll, marknadstillhandahållande och eventuell sektorsspecifik överlappning.";
   }
 
   return { applicable, reason };
-}
-
-function hasDetailedProgress() {
-  return (
-    state.detailedIndex > 0 ||
-    detailedQuestions.some((question) => isAnswerProvided(state.answers[question.id]))
-  );
-}
-
-function getFirstUnansweredDetailedIndex(answerSet = state.answers) {
-  return detailedQuestions.findIndex((question) => !answerSet[question.id]);
-}
-
-function openDetailedAssessment() {
-  const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
-
-  if (firstUnansweredIndex === -1) {
-    setState({ detailedAssessmentCompleted: true, step: "results" });
-    return;
-  }
-
-  if (hasDetailedProgress()) {
-    setState({
-      detailedAssessmentCompleted: false,
-      detailedAssessmentStarted: true,
-      detailedIndex: firstUnansweredIndex,
-      step: "detailed",
-    });
-  } else {
-    setState({
-      detailedAssessmentCompleted: false,
-      detailedAssessmentStarted: false,
-      detailedIndex: 0,
-      step: "detailed",
-    });
-  }
-}
-
-function getApplicableMeasures() {
-  return securityMeasures;
-}
-
-function getImplementationStatus(measureId) {
-  const measure = securityMeasures.find((item) => item.id === measureId);
-  if (!measure || !measure.relatedQuestionId) {
-    return "unknown";
-  }
-
-  const answer = state.answers[measure.relatedQuestionId];
-  if (!answer) {
-    if (!state.detailedAssessmentCompleted) {
-      return "skipped";
-    }
-    return "unknown";
-  }
-
-  const lower = answer.toLowerCase();
-
-  if (answer === "N/A - software only") {
-    return "notApplicable";
-  }
-
-  if (lower.includes("don't know") || lower.includes("uncertain")) {
-    return "unknown";
-  }
-
-  if (
-    lower.includes("never") ||
-    /^no\b/i.test(answer) ||
-    lower.includes("no formal") ||
-    lower.includes("no protection") ||
-    lower.includes("exploitable flaws")
-  ) {
-    return "notImplemented";
-  }
-
-  if (
-    /^yes,\s*(comprehensive|rapid|complete|full|strong|secure|clear)/i.test(answer) ||
-    /^yes,\s*\d+\+\syear/i.test(answer) ||
-    [
-      "Yes, always free",
-      "Yes, security email/contact",
-      "Yes, structured notifications",
-      "Yes, clear support period",
-      "Yes, physical security measures",
-      "Yes, DoS protection in place",
-      "Yes, minimal attack surface",
-      "Yes, strict minimization",
-      "Yes, free but we monetize through other means",
-    ].includes(answer)
-  ) {
-    return "implemented";
-  }
-
-  if (
-    lower.includes("partial") ||
-    lower.includes("mostly") ||
-    lower.includes("basic") ||
-    lower.includes("minimal") ||
-    lower.includes("some") ||
-    lower.includes("informal") ||
-    lower.includes("slowly") ||
-    lower.includes("slower") ||
-    lower.includes("usually") ||
-    lower.includes("embedded") ||
-    lower.includes("posted") ||
-    [
-      "User must manually check",
-      "Only available for enterprise",
-      "Basic auth only",
-      "Limited access control",
-      "Minimal encryption",
-      "Mostly minimal data",
-      "Basic screening only",
-      "Basic protection",
-      "Many features enabled",
-      "Some basic measures",
-      "5-7 year archive",
-      "Report but slower",
-      "Email notifications",
-      "Sometimes costs",
-    ].includes(answer)
-  ) {
-    return "partial";
-  }
-
-  return "unknown";
-}
-
-function getStatusLabel(status, t) {
-  if (status === "notApplicable" && t.notApplicableMeasure) {
-    return t.notApplicableMeasure;
-  }
-  if (status === "partial" && t.partiallyImplemented) {
-    return t.partiallyImplemented;
-  }
-  return t[status] || status;
 }
 
 function escapeHtml(value) {
@@ -592,301 +536,399 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-function generateEmailBody(t, applicability) {
-  const lines = [t.emailTitle, ""];
-
-  lines.push(`${t.emailApplicabilityLabel}: ${applicability.applicable ? t.applicable : t.notApplicable}`);
-  lines.push(`${t.emailReasonLabel}: ${applicability.reason}`);
-  lines.push("");
-
-  getApplicableMeasures().forEach((measure) => {
-    const status = getImplementationStatus(measure.id);
-    lines.push(`${t.emailMeasureLabel}: ${measure.title}`);
-    lines.push(`${t.emailStatusLabel}: ${getStatusLabel(status, t)}`);
-    lines.push("");
-  });
-
-  lines.push("---");
-  lines.push(`${t.legalDisclaimer}: ${t.legalText}`);
-  lines.push("");
-  lines.push(t.emailFooter);
-
-  return encodeURIComponent(lines.join("\n"));
+function getLocaleForLanguage(language) {
+  return language === "sv" ? "sv-SE" : "en-US";
 }
 
-function handlePrintRequirements(t, applicability) {
-  const measures = getApplicableMeasures();
-  const generatedAt = new Intl.DateTimeFormat(state.language === "sv" ? "sv-SE" : "en-US", {
-    dateStyle: "long",
-    timeStyle: "short",
-  }).format(new Date());
+function formatCraDate(dateIso, language = state.language) {
+  const date = new Date(`${dateIso}T00:00:00Z`);
+  return new Intl.DateTimeFormat(getLocaleForLanguage(language), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
 
-  const categoryKeys = Array.from(new Set(measures.map((measure) => measure.category)));
+function getDayDeltaToDate(dateIso) {
+  const targetUtc = Date.parse(`${dateIso}T00:00:00Z`);
+  const now = new Date();
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.round((targetUtc - todayUtc) / 86400000);
+}
 
-  const sectionsHtml = categoryKeys
-    .map((categoryKey) => {
-      const categoryMeasures = measures.filter((measure) => measure.category === categoryKey);
-      const rowsHtml = categoryMeasures
-        .map((measure) => {
-          const status = getImplementationStatus(measure.id);
-          return `
-            <tr>
-              <td class="title">${escapeHtml(measure.title)}</td>
-              <td class="status">${escapeHtml(getStatusLabel(status, t))}</td>
-            </tr>
-          `;
-        })
-        .join("");
+function applyCountTemplate(template, count) {
+  return String(template || "").replace("{{count}}", String(count));
+}
 
-      return `
-        <section class="category">
-          <h2>${escapeHtml(t[categoryKey] || categoryKey)}</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>${escapeHtml(t.emailMeasureLabel)}</th>
-                <th>${escapeHtml(t.emailStatusLabel)}</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </section>
-      `;
-    })
-    .join("");
+function getCountdownState(dateIso, t) {
+  const dayDelta = getDayDeltaToDate(dateIso);
 
-  const reportHtml = `<!doctype html>
-<html lang="${state.language}">
-  <head>
-    <meta charset="utf-8" />
-    <title>${escapeHtml(t.printableRequirementsTitle)}</title>
-    <style>
-      body { margin: 24px; color: #111827; font-family: Arial, sans-serif; line-height: 1.35; }
-      h1 { margin: 0 0 8px; font-size: 26px; }
-      .meta { margin: 0 0 12px; font-size: 12px; color: #4b5563; }
-      .summary { margin: 16px 0 20px; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; }
-      .summary h2 { margin: 0 0 8px; font-size: 18px; }
-      .summary p { margin: 0; font-size: 12px; white-space: pre-line; }
-      .disclaimer { border-color: #b91c1c; background: #fef2f2; }
-      .disclaimer h2 { color: #7f1d1d; }
-      .category { margin: 0 0 22px; }
-      .category h2 { margin: 0 0 8px; font-size: 18px; }
-      table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-      th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; font-size: 12px; }
-      th { background: #f3f4f6; }
-      .title { width: 76%; }
-      .status { width: 24%; white-space: nowrap; }
-      @page { margin: 14mm; }
-    </style>
-  </head>
-  <body>
-    <h1>${escapeHtml(t.printableRequirementsTitle)}</h1>
-    <p class="meta">${escapeHtml(t.generatedOnLabel)}: ${escapeHtml(generatedAt)}</p>
-    <p class="meta">${escapeHtml(t.emailApplicabilityLabel)}: ${escapeHtml(
-      applicability.applicable ? t.applicable : t.notApplicable
-    )}</p>
-    <section class="summary">
-      <h2>${escapeHtml(applicability.applicable ? t.applicable : t.notApplicable)}</h2>
-      <p>${escapeHtml(applicability.reason)}</p>
-    </section>
-    <section class="summary disclaimer">
-      <h2>${escapeHtml(t.legalDisclaimer)}</h2>
-      <p>${escapeHtml(t.legalText)}</p>
-    </section>
-    ${sectionsHtml}
-  </body>
-</html>`;
-
-  const printWindow = window.open("about:blank", "_blank");
-  if (!printWindow) {
-    window.print();
-    return;
+  if (dayDelta > 1) {
+    return {
+      label: applyCountTemplate(t.countdownDaysLeft || "{{count}} days left", dayDelta),
+      tone: "upcoming",
+    };
   }
 
-  printWindow.document.open();
-  printWindow.document.write(reportHtml);
-  printWindow.document.close();
+  if (dayDelta === 1) {
+    return {
+      label: applyCountTemplate(t.countdownDayLeft || "{{count}} day left", dayDelta),
+      tone: "upcoming",
+    };
+  }
 
-  let hasPrinted = false;
-  const triggerPrint = () => {
-    if (hasPrinted) {
-      return;
-    }
-    hasPrinted = true;
-    printWindow.focus();
-    printWindow.print();
-    printWindow.onafterprint = () => printWindow.close();
+  if (dayDelta === 0) {
+    return {
+      label: t.countdownToday || "Deadline is today",
+      tone: "today",
+    };
+  }
+
+  const elapsedDays = Math.abs(dayDelta);
+  if (elapsedDays === 1) {
+    return {
+      label: applyCountTemplate(t.countdownPassedDay || "Passed {{count}} day ago", elapsedDays),
+      tone: "passed",
+    };
+  }
+
+  return {
+    label: applyCountTemplate(t.countdownPassedDays || "Passed {{count}} days ago", elapsedDays),
+    tone: "passed",
   };
-
-  printWindow.onload = triggerPrint;
-  setTimeout(triggerPrint, 300);
 }
 
-function renderRequirementsStatusOverview(t) {
-  const detailedProgressExists = hasDetailedProgress();
+function renderDeadlineCard(t, deadline, options = {}) {
+  const countdown = getCountdownState(deadline.dateIso, t);
+  const title = t[deadline.titleKey] || deadline.id;
+  const description = t[deadline.descriptionKey] || "";
+  const showDescription = options.showDescription !== false;
+  const hasOrderLabel = Boolean(options.orderLabel);
 
-  const measuresWithStatus = getApplicableMeasures().map((measure) => ({
-    measure,
-    status: getImplementationStatus(measure.id),
-    title: measure.title,
-  }));
+  return `
+    <article class="deadline-card ${options.compact ? "deadline-card-compact" : ""}">
+      ${hasOrderLabel ? `<p class="deadline-order">${escapeHtml(options.orderLabel)}</p>` : ""}
+      <h3>${escapeHtml(title)}</h3>
+      <p class="deadline-date">${escapeHtml(
+        options.datePrefix || t.timelineDateLabel || "Date"
+      )}: <strong>${escapeHtml(formatCraDate(deadline.dateIso, state.language))}</strong></p>
+      <p class="deadline-countdown deadline-countdown-${countdown.tone}">${escapeHtml(
+        countdown.label
+      )}</p>
+      ${
+        showDescription
+          ? `<p class="deadline-description">${escapeHtml(description)}</p>`
+          : ""
+      }
+    </article>
+  `;
+}
 
-  const statusOrder = {
-    skipped: 0,
-    notImplemented: 1,
-    partial: 2,
-    unknown: 3,
-    notApplicable: 4,
-    implemented: 5,
-  };
+function renderDeadlinePreview(t) {
+  const previewCards = CRA_DEADLINES.slice(0, 2)
+    .map((deadline, index) =>
+      renderDeadlineCard(t, deadline, {
+        compact: true,
+        showDescription: true,
+        datePrefix: t.introDeadlineDateLabel,
+        orderLabel:
+          t[deadline.introLabelKey] || `${t.introDeadlineFallbackLabel || "Deadline"} ${index + 1}`,
+      })
+    )
+    .join("");
 
-  const categoryKeys = Array.from(new Set(measuresWithStatus.map(({ measure }) => measure.category)));
+  return `
+    <section class="deadline-preview">
+      <div class="deadline-preview-head">
+        <h2>${escapeHtml(t.introDeadlineTitle)}</h2>
+        <p>${escapeHtml(t.introDeadlineDesc)}</p>
+      </div>
+      <div class="deadline-grid deadline-grid-compact">
+        ${previewCards}
+      </div>
+    </section>
+  `;
+}
 
-  const statusCounts = measuresWithStatus.reduce(
-    (acc, { status }) => {
-      acc[status] += 1;
-      return acc;
-    },
-    {
-      implemented: 0,
-      partial: 0,
-      notImplemented: 0,
-      unknown: 0,
-      notApplicable: 0,
-      skipped: 0,
-    }
+function renderCraFlow(t) {
+  return `
+    <div class="timeline-flow-wrap">
+      <h3>${escapeHtml(t.timelineFlowTitle)}</h3>
+      <p>${escapeHtml(t.timelineFlowDesc)}</p>
+      <ol class="timeline-flow" aria-label="${escapeHtml(t.timelineFlowTitle)}">
+        ${CRA_FLOW_STEPS.map((step, index) => {
+          const dateLabel = step.dateIso
+            ? formatCraDate(step.dateIso, state.language)
+            : t[step.dateLabelKey] || "";
+          return `
+            <li class="flow-step">
+              <span class="flow-step-index">${index + 1}</span>
+              <div class="flow-step-content">
+                <p class="flow-step-date">${escapeHtml(dateLabel)}</p>
+                <h4>${escapeHtml(t[step.titleKey] || step.id)}</h4>
+                <p>${escapeHtml(t[step.descriptionKey] || "")}</p>
+              </div>
+            </li>
+          `;
+        }).join("")}
+      </ol>
+    </div>
+  `;
+}
+
+function getRiskConditionedStatusLabel(t, answerSet) {
+  const role = answerSet["q_organization_role"];
+  const developsProducts = answerSet["q_develop_products"];
+  const marketAvailability = answerSet["q_market_availability"];
+  const productExemptionAnswers = normalizeProductExemptionAnswers(answerSet["q_product_exemption"]);
+  const hasUncertainSignals =
+    role === "Other" ||
+    developsProducts === "Uncertain" ||
+    marketAvailability === "Uncertain" ||
+    productExemptionAnswers.includes(EXEMPTION_UNCERTAIN_OPTION);
+
+  if (hasUncertainSignals) {
+    return t.requiredAreaRiskConditionedReview || t.requiredAreaRiskConditioned;
+  }
+
+  if (role === "System Integrator (integrate components into systems)") {
+    return t.requiredAreaRiskConditionedIntegrator || t.requiredAreaRiskConditioned;
+  }
+
+  if (marketAvailability === "Yes, offered as a service (SaaS, cloud, etc.)") {
+    return t.requiredAreaRiskConditionedService || t.requiredAreaRiskConditioned;
+  }
+
+  return t.requiredAreaRiskConditioned || t.requiredAreaInScope;
+}
+
+function renderRequiredAreaCards(t, areas, statusLabel) {
+  return areas
+    .map(
+      (area) => `
+        <article class="quick-domain-card">
+          <div class="quick-domain-head">
+            <h3>${escapeHtml(t[area.labelKey] || area.labelKey)}</h3>
+            <span class="badge badge-inline">${escapeHtml(statusLabel)}</span>
+          </div>
+          <p class="quick-domain-meta">${escapeHtml(t[area.descriptionKey] || area.descriptionKey)}</p>
+        </article>
+      `
+    )
+    .join("");
+}
+
+function renderRequiredAreas(t, applicability, answerSet = state.answers) {
+  const inScope = Boolean(applicability.applicable);
+  const sectionDescription = inScope
+    ? t.requiredAreasDescInScope || t.requiredAreasDesc
+    : t.requiredAreasDescNotInScope || t.requiredAreasDesc;
+  const alwaysRequiredAreas = REQUIRED_AREA_MODEL.filter(
+    (area) => area.requirementType === "always_required"
+  );
+  const riskConditionedAreas = REQUIRED_AREA_MODEL.filter(
+    (area) => area.requirementType === "risk_conditioned"
+  );
+  const riskConditionedStatusLabel = getRiskConditionedStatusLabel(t, answerSet);
+
+  return `
+    <section class="panel panel-plain">
+      <div class="section-title quick-section-title">
+        <h2>${escapeHtml(t.requiredAreasTitle)}</h2>
+        <p>${escapeHtml(sectionDescription)}</p>
+      </div>
+      ${
+        inScope
+          ? `
+            <div class="quick-domain-section">
+              <h3>${escapeHtml(t.requiredAreasAlwaysGroupTitle || "Always required obligations")}</h3>
+              <p>${escapeHtml(
+                t.requiredAreasAlwaysGroupDesc ||
+                  "These obligations generally apply across in-scope products."
+              )}</p>
+              <div class="quick-domain-grid">
+                ${renderRequiredAreaCards(t, alwaysRequiredAreas, t.requiredAreaInScope)}
+              </div>
+            </div>
+            <div class="quick-domain-section">
+              <h3>${escapeHtml(
+                t.requiredAreasRiskGroupTitle || "Risk- and context-dependent implementation"
+              )}</h3>
+              <p>${escapeHtml(
+                t.requiredAreasRiskGroupDesc ||
+                  "Implementation depth depends on product risk analysis, intended use, and technical context."
+              )}</p>
+              <div class="quick-domain-grid">
+                ${renderRequiredAreaCards(t, riskConditionedAreas, riskConditionedStatusLabel)}
+              </div>
+            </div>
+          `
+          : `
+            <div class="quick-domain-grid">
+              ${renderRequiredAreaCards(t, REQUIRED_AREA_MODEL, t.requiredAreaBestPractice)}
+            </div>
+          `
+      }
+    </section>
+  `;
+}
+
+function renderCraTimeline(t) {
+  const deadlineCards = CRA_DEADLINES.map((deadline) =>
+    renderDeadlineCard(t, deadline, {
+      showDescription: true,
+      datePrefix: t.timelineDateLabel,
+    })
+  ).join("");
+
+  return `
+    <section class="panel panel-muted">
+      <div class="section-title quick-section-title">
+        <h2>${escapeHtml(t.timelineTitle)}</h2>
+        <p>${escapeHtml(t.timelineDesc)}</p>
+      </div>
+      <div class="deadline-grid">
+        ${deadlineCards}
+      </div>
+      ${renderCraFlow(t)}
+      <div class="timeline-transition">
+        <h3>${escapeHtml(t.timelineTransitionTitle)}</h3>
+        <ul>
+          <li>${escapeHtml(t.timelineTransitionExistingProducts)}</li>
+          <li>${escapeHtml(t.timelineTransitionReportingException)}</li>
+          <li>${escapeHtml(t.timelineTransitionCertificateCondition)}</li>
+        </ul>
+      </div>
+    </section>
+  `;
+}
+
+function renderActionCta(t) {
+  return `
+    <section class="panel panel-muted">
+      <h3>${escapeHtml(t.actionCtaTitle)}</h3>
+      <p>${escapeHtml(t.actionCtaDesc)}</p>
+      <div class="actions-row">
+        <a href="${craCrashCourseUrl}" target="_blank" rel="noreferrer" class="btn btn-primary">${escapeHtml(
+          t.actionCtaCourse || t.actionCtaContact
+        )}</a>
+        <a href="${linkedInUrl}" target="_blank" rel="noreferrer" class="btn btn-secondary">
+          <img src="public/linkedin.svg" alt="" aria-hidden="true" class="btn-icon" />
+          ${escapeHtml(t.actionCtaLinkedIn || "Contact us on LinkedIn")}
+        </a>
+      </div>
+    </section>
+  `;
+}
+
+function renderNextSteps(t, applicability) {
+  if (applicability.applicable) {
+    return `
+      <section class="panel panel-plain">
+        <h2>${escapeHtml(t.nextStepsTitleInScope || "What to do now")}</h2>
+        <ul>
+          <li>${escapeHtml(
+            t.nextStepsInScopeItem1 ||
+              "CRA likely applies to at least part of your product scope."
+          )}</li>
+          <li>${escapeHtml(
+            t.nextStepsInScopeItem2 ||
+              "Start with product risk analysis and map required controls for your context."
+          )}</li>
+          <li>${escapeHtml(
+            t.nextStepsInScopeItem3 ||
+              "Keep concise evidence: risk analysis, vulnerability process, updates, and documentation."
+          )}</li>
+        </ul>
+      </section>
+    `;
+  }
+
+  return `
+    <section class="panel panel-plain">
+      <h2>${escapeHtml(t.nextStepsTitleOutOfScope || "What to do now")}</h2>
+      <ul>
+        <li>${escapeHtml(
+          t.nextStepsOutOfScopeItem1 ||
+            "CRA is likely not directly applicable to this scope."
+        )}</li>
+        <li>${escapeHtml(
+          t.nextStepsOutOfScopeItem2 ||
+            "Keep a basic security baseline: risk review, vulnerability handling, updates, and documentation."
+        )}</li>
+        <li>${escapeHtml(
+          t.nextStepsOutOfScopeItem3 ||
+            "Reassess if your role, product type, or market placement changes."
+        )}</li>
+      </ul>
+    </section>
+  `;
+}
+
+function renderRequirementBreadth(t, applicability) {
+  const alwaysRequiredAreas = REQUIRED_AREA_MODEL.filter(
+    (area) => area.requirementType === "always_required"
+  );
+  const riskConditionedAreas = REQUIRED_AREA_MODEL.filter(
+    (area) => area.requirementType === "risk_conditioned"
+  );
+  const inScope = Boolean(applicability.applicable);
+
+  const renderAreaList = (areas) =>
+    areas.map((area) => `<li>${escapeHtml(t[area.labelKey] || area.labelKey)}</li>`).join("");
+
+  if (inScope) {
+    return `
+      <section class="panel panel-plain">
+        <h2>${escapeHtml(t.breadthTitle || "Requirement breadth")}</h2>
+        <p>${escapeHtml(
+          t.breadthDescInScope ||
+            "CRA scope usually requires work across multiple product, process, and governance areas."
+        )}</p>
+        <h3>${escapeHtml(t.breadthAlwaysTitle || "Typically mandatory")}</h3>
+        <ul>${renderAreaList(alwaysRequiredAreas)}</ul>
+        <h3>${escapeHtml(t.breadthRiskTitle || "Risk- and context-dependent")}</h3>
+        <ul>${renderAreaList(riskConditionedAreas)}</ul>
+      </section>
+    `;
+  }
+
+  return `
+    <section class="panel panel-plain">
+      <h2>${escapeHtml(t.breadthTitle || "Requirement breadth")}</h2>
+      <p>${escapeHtml(
+        t.breadthDescOutOfScope ||
+          "Even out of scope, these are the main areas teams usually need for a strong baseline."
+      )}</p>
+      <ul>${renderAreaList(REQUIRED_AREA_MODEL)}</ul>
+    </section>
+  `;
+}
+
+function renderTimingSnapshot(t) {
+  const milestones = CRA_DEADLINES.filter(
+    (deadline) => deadline.id === "conformity" || deadline.id === "reporting" || deadline.id === "general"
   );
 
-  const statusClass = {
-    implemented: "badge badge-green",
-    partial: "badge badge-yellow",
-    notImplemented: "badge badge-red",
-    unknown: "badge badge-gray",
-    notApplicable: "badge badge-gray",
-    skipped: "badge badge-amber",
-  };
-
-  const groupedMeasuresHtml = categoryKeys
-    .map((categoryKey) => {
-      const categoryMeasures = measuresWithStatus
-        .filter(({ measure }) => measure.category === categoryKey)
-        .sort((a, b) => {
-          const orderDiff = statusOrder[a.status] - statusOrder[b.status];
-          if (orderDiff !== 0) {
-            return orderDiff;
-          }
-          return a.title.localeCompare(b.title);
-        });
-
-      return `
-        <section class="overview-category">
-          <div class="overview-category-head">
-            <h4>${escapeHtml(t[categoryKey] || categoryKey)}</h4>
-            <span class="badge badge-inline">${escapeHtml(String(categoryMeasures.length))}</span>
-          </div>
-          <div class="measure-list compact">
-            ${categoryMeasures
-              .map(
-                ({ measure, status, title }) => `
-                <div class="measure-card ${status === "skipped" ? "skipped" : ""}">
-                  <div>${escapeHtml(title)}</div>
-                  <span class="${statusClass[status]}">${escapeHtml(getStatusLabel(status, t))}</span>
-                  <p>${escapeHtml(measure.description)}</p>
-                </div>
-              `
-              )
-              .join("")}
-          </div>
-        </section>
-      `;
+  const items = milestones
+    .map((deadline) => {
+      const countdown = getCountdownState(deadline.dateIso, t);
+      const title = t[deadline.titleKey] || deadline.id;
+      return `<li><strong>${escapeHtml(
+        formatCraDate(deadline.dateIso, state.language)
+      )}</strong> - ${escapeHtml(title)} (${escapeHtml(countdown.label)})</li>`;
     })
     .join("");
 
   return `
     <section class="panel panel-muted">
-      <div class="panel-row">
-        <p>${escapeHtml(t.skippedRequirementsIntro)}</p>
-        <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
-          detailedProgressExists ? t.detailedAssessment : t.startDetailedAssessment
-        )}</button>
-      </div>
-      <div class="status-chips">
-        ${["implemented", "partial", "notImplemented", "unknown", "notApplicable", "skipped"]
-          .map(
-            (status) =>
-              `<span class="${statusClass[status]}">${escapeHtml(
-                `${getStatusLabel(status, t)}: ${statusCounts[status]}`
-              )}</span>`
-          )
-          .join("")}
-      </div>
-      <details>
-        <summary>${escapeHtml(t.skippedRequirementsSummary)} (${measuresWithStatus.length})</summary>
-        <div class="measure-groups">
-          ${groupedMeasuresHtml}
-        </div>
-      </details>
-    </section>
-  `;
-}
-
-function renderDetailedBreakdown(t, bestPracticeOnly) {
-  const categoryKeys = Array.from(new Set(getApplicableMeasures().map((item) => item.category)));
-
-  return `
-    <section>
-      <div class="section-title">
-        <h2>${escapeHtml(
-          bestPracticeOnly ? t.bestPracticeAssessmentTitle : t.securityRequirements
-        )}</h2>
-        <p>${escapeHtml(bestPracticeOnly ? t.bestPracticeAssessmentDesc : t.yourImplementation)}</p>
-      </div>
-      ${categoryKeys
-        .map((categoryKey) => {
-          const measures = getApplicableMeasures().filter((item) => item.category === categoryKey);
-          return `
-            <div class="category-block">
-              <h3>${escapeHtml(t[categoryKey] || categoryKey)}</h3>
-              <div class="measure-list">
-                ${measures
-                  .map((measure) => {
-                    const status = getImplementationStatus(measure.id);
-                    return `
-                      <article class="measure-card">
-                        <div class="measure-header">
-                          <h4>${escapeHtml(measure.title)}</h4>
-                          <span class="badge badge-inline">${escapeHtml(
-                            getStatusLabel(status, t)
-                          )}</span>
-                        </div>
-                        <p class="measure-meta">${escapeHtml(`${t.category}: ${t[measure.category] || measure.category}`)}</p>
-                        <p>${escapeHtml(measure.description)}</p>
-                      </article>
-                    `;
-                  })
-                  .join("")}
-              </div>
-            </div>
-          `;
-        })
-        .join("")}
-    </section>
-  `;
-}
-
-function renderActionCta(t, regulation = false) {
-  return `
-    <section class="panel ${regulation ? "panel-muted" : "panel-plain"}">
-      <h3>${escapeHtml(regulation ? t.regulationHelpTitle : t.actionCtaTitle)}</h3>
-      <p>${escapeHtml(regulation ? t.regulationHelpDesc : t.actionCtaDesc)}</p>
-      <div class="actions-row">
-        <a href="${linkedInUrl}" target="_blank" rel="noreferrer" class="btn btn-primary">${escapeHtml(
-          t.actionCtaLinkedIn
-        )}</a>
-        <a href="${servicesUrl}" target="_blank" rel="noreferrer" class="btn btn-secondary">${escapeHtml(
-          t.actionCtaServices
-        )}</a>
-      </div>
+      <h2>${escapeHtml(t.timingSnapshotTitle || "Key CRA dates")}</h2>
+      <p>${escapeHtml(
+        t.timingSnapshotDesc ||
+          "Use these milestones to plan when readiness, reporting, and full compliance capabilities must be in place."
+      )}</p>
+      <ul>${items}</ul>
     </section>
   `;
 }
@@ -912,6 +954,8 @@ function renderIntro(t) {
           <strong>${escapeHtml(t.introCostValue)}</strong>
         </li>
       </ul>
+
+      ${renderDeadlinePreview(t)}
 
       <button data-action="start-assessment" class="btn btn-primary btn-lg">${escapeHtml(
         t.introButton
@@ -1033,136 +1077,14 @@ function renderQualificationStep(t) {
   `;
 }
 
-function renderDetailedStep(t) {
-  if (!state.detailedAssessmentStarted) {
-    return `
-      <section class="question-screen question-screen-intro">
-        <h2 tabindex="-1">${escapeHtml(t.assessmentIntroTitle)}</h2>
-        <p>${escapeHtml(t.assessmentIntroDesc)}</p>
-        <p>${escapeHtml(t.assessmentIntroNote)}</p>
-        <div class="nav-row nav-row-wrap">
-          <button data-action="detailed-back" class="btn btn-ghost">${escapeHtml(
-            t.backButton
-          )}</button>
-          <button data-action="detailed-go-results" class="btn btn-secondary">${escapeHtml(
-            t.goToResultsPage
-          )}</button>
-          <button data-action="detailed-start" class="btn btn-primary">${escapeHtml(
-            t.assessmentIntroContinue
-          )}</button>
-        </div>
-      </section>
-    `;
-  }
-
-  const currentQ = detailedQuestions[state.detailedIndex];
-  const selected = state.answers[currentQ.id] || "";
-  const questionContent = getQuestionContent(currentQ, t);
-  const progress = ((state.detailedIndex + 1) / detailedQuestions.length) * 100;
-  const questionTitleId = `question-title-${currentQ.id}`;
-  const questionDescriptionId = `question-description-${currentQ.id}`;
-  const progressLabel = `${t.assessmentProgress}: ${t.qualQuestion} ${state.detailedIndex + 1} ${t.qualOf} ${
-    detailedQuestions.length
-  }`;
-
-  return `
-    <section class="question-screen question-screen-flow">
-      <div class="progress-meta" aria-live="polite">${escapeHtml(
-        `${t.qualQuestion} ${state.detailedIndex + 1} ${t.qualOf} ${detailedQuestions.length}`
-      )}</div>
-      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(
-        progress
-      )}" aria-label="${escapeHtml(progressLabel)}"><span style="width:${progress}%;"></span></div>
-
-      <h2 id="${questionTitleId}" tabindex="-1">${escapeHtml(questionContent.question)}</h2>
-      <p id="${questionDescriptionId}">${escapeHtml(questionContent.description)}</p>
-
-      <fieldset class="options" role="radiogroup" aria-labelledby="${questionTitleId}" aria-describedby="${questionDescriptionId}">
-        <legend class="sr-only">${escapeHtml(t.chooseOneOption)}</legend>
-        ${questionContent.options
-          .map(({ value, label }) => {
-            const checked = selected === value ? "checked" : "";
-            return `
-              <label class="option ${checked ? "selected" : ""}">
-                <input type="radio" data-question="${currentQ.id}" name="${currentQ.id}" value="${escapeHtml(
-                  value
-                )}" ${checked} />
-                <span>${escapeHtml(label)}</span>
-              </label>
-            `;
-          })
-          .join("")}
-      </fieldset>
-
-      <div class="nav-row nav-row-wrap">
-        <button data-action="detailed-back" class="btn btn-ghost">${escapeHtml(t.backButton)}</button>
-        <button data-action="detailed-go-results" class="btn btn-secondary">${escapeHtml(
-          t.goToResultsPage
-        )}</button>
-        <button data-action="detailed-skip-question" class="btn btn-secondary">${escapeHtml(
-          t.skipQuestion
-        )}</button>
-        <button data-action="detailed-next" class="btn btn-primary" ${
-          selected ? "" : "disabled"
-        }>${escapeHtml(
-          state.detailedIndex < detailedQuestions.length - 1 ? t.nextButton : t.finishButton
-        )}</button>
-      </div>
-    </section>
-  `;
-}
-
 function renderResultsStep(t) {
   const applicability = evaluateApplicabilityForAnswers(state.language, state.answers);
 
   let content = "";
-
-  if (applicability.applicable) {
-    if (!state.detailedAssessmentCompleted) {
-      content += state.detailedNudgeDismissed
-        ? ""
-        : `
-          <section class="panel panel-muted">
-            <h3>${escapeHtml(t.recommendedNextStepTitle)}</h3>
-            <p>${escapeHtml(t.recommendedNextStepDesc)}</p>
-            <div class="actions-row">
-              <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
-                t.startDetailedAssessment
-              )}</button>
-              <button data-action="dismiss-detailed-nudge" class="btn btn-secondary">${escapeHtml(
-                t.skipDetailedForNow
-              )}</button>
-            </div>
-          </section>
-        `;
-
-      content += renderRequirementsStatusOverview(t);
-
-      if (state.detailedNudgeDismissed) {
-        content += renderActionCta(t, false);
-      }
-    } else {
-      content += renderDetailedBreakdown(t, false);
-      content += renderActionCta(t, false);
-    }
-  } else {
-    if (!state.detailedAssessmentCompleted) {
-      content += `
-        <section class="panel panel-muted">
-          <h3>${escapeHtml(t.notApplicableNextStepTitle)}</h3>
-          <p>${escapeHtml(t.notApplicableNextStepDesc)}</p>
-          <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
-            t.takeDetailedAssessmentAnyway
-          )}</button>
-        </section>
-      `;
-      content += renderRequirementsStatusOverview(t);
-      content += renderActionCta(t, true);
-    } else {
-      content += renderDetailedBreakdown(t, true);
-      content += renderActionCta(t, true);
-    }
-  }
+  content += renderNextSteps(t, applicability);
+  content += renderRequirementBreadth(t, applicability);
+  content += renderTimingSnapshot(t);
+  content += renderActionCta(t);
 
   return `
     <section class="results">
@@ -1176,12 +1098,6 @@ function renderResultsStep(t) {
 
       <div class="footer-actions">
         <button data-action="start-over" class="btn btn-dark">${escapeHtml(t.startOver)}</button>
-        <button data-action="print" class="btn btn-primary">${escapeHtml(t.printRequirements)}</button>
-        ${
-          state.detailedAssessmentCompleted
-            ? `<button data-action="email" class="btn btn-primary">${escapeHtml(t.emailResults)}</button>`
-            : ""
-        }
       </div>
     </section>
   `;
@@ -1201,8 +1117,6 @@ function render() {
     bodyHtml = renderIntro(t);
   } else if (state.step === "qualify") {
     bodyHtml = renderQualificationStep(t);
-  } else if (state.step === "detailed") {
-    bodyHtml = renderDetailedStep(t);
   } else {
     bodyHtml = renderResultsStep(t);
   }
@@ -1267,8 +1181,6 @@ root?.addEventListener("click", (event) => {
   }
 
   const action = button.dataset.action;
-  const t = translations[state.language] || translations.en;
-  const applicability = evaluateApplicabilityForAnswers(state.language, state.answers);
 
   switch (action) {
     case "toggle-language": {
@@ -1278,7 +1190,7 @@ root?.addEventListener("click", (event) => {
       break;
     }
     case "start-assessment": {
-      setState({ assessmentStarted: true, detailedNudgeDismissed: false });
+      setState({ assessmentStarted: true });
       break;
     }
     case "qual-back": {
@@ -1297,91 +1209,15 @@ root?.addEventListener("click", (event) => {
         setState({ qualificationIndex: state.qualificationIndex + 1 });
       } else {
         setState({
-          step: "detailed",
-          detailedIndex: 0,
-          detailedAssessmentStarted: false,
-          detailedAssessmentCompleted: false,
-          detailedNudgeDismissed: false,
-        });
-      }
-      break;
-    }
-    case "detailed-back": {
-      if (!state.detailedAssessmentStarted) {
-        setState({ step: "qualify" });
-        break;
-      }
-
-      if (state.detailedIndex > 0) {
-        setState({ detailedIndex: state.detailedIndex - 1 });
-      } else {
-        setState({ detailedAssessmentStarted: false });
-      }
-      break;
-    }
-    case "detailed-start": {
-      setState({ detailedAssessmentStarted: true });
-      break;
-    }
-    case "detailed-go-results": {
-      setState({
-        detailedAssessmentStarted: false,
-        detailedNudgeDismissed: true,
-        step: "results",
-      });
-      break;
-    }
-    case "detailed-skip-question": {
-      if (state.detailedIndex < detailedQuestions.length - 1) {
-        setState({ detailedIndex: state.detailedIndex + 1 });
-      } else {
-        const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
-        setState({
-          detailedAssessmentCompleted: firstUnansweredIndex === -1,
           step: "results",
         });
       }
-      break;
-    }
-    case "detailed-next": {
-      const currentQ = detailedQuestions[state.detailedIndex];
-      if (!isAnswerProvided(state.answers[currentQ.id])) {
-        break;
-      }
-
-      if (state.detailedIndex < detailedQuestions.length - 1) {
-        setState({ detailedIndex: state.detailedIndex + 1 });
-      } else {
-        const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
-        setState({
-          detailedAssessmentCompleted: firstUnansweredIndex === -1,
-          step: "results",
-        });
-      }
-      break;
-    }
-    case "open-detailed": {
-      openDetailedAssessment();
-      break;
-    }
-    case "dismiss-detailed-nudge": {
-      setState({ detailedNudgeDismissed: true });
       break;
     }
     case "start-over": {
       state = { ...initialState };
       localStorage.removeItem(STORAGE_KEY);
       render();
-      break;
-    }
-    case "print": {
-      handlePrintRequirements(t, applicability);
-      break;
-    }
-    case "email": {
-      const subject = encodeURIComponent(t.emailSubject);
-      const body = generateEmailBody(t, applicability);
-      window.location.href = `mailto:?subject=${subject}&body=${body}`;
       break;
     }
     case "dismiss-development-notice": {
