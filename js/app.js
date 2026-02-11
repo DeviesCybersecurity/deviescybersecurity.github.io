@@ -1,0 +1,1066 @@
+import {
+  businessCategories,
+  qualificationQuestions,
+  detailedQuestions,
+  securityMeasures,
+} from "./cyberResilienceData.js";
+import { translations } from "./translations.js";
+
+const STORAGE_KEY = "cra_assessment_progress_v1";
+
+const linkedInUrl = "https://www.linkedin.com/company/devies-cybersecurity";
+const servicesUrl = "https://www.devies.se/product-category/cybersecurity/";
+
+const initialState = {
+  language: "en",
+  step: "qualify",
+  answers: {},
+  qualificationIndex: 0,
+  detailedIndex: 0,
+  assessmentStarted: false,
+  detailedAssessmentCompleted: false,
+  detailedAssessmentStarted: false,
+  detailedNudgeDismissed: false,
+};
+
+const root = document.getElementById("app");
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      return { ...initialState };
+    }
+
+    const parsed = JSON.parse(raw);
+    const next = {
+      ...initialState,
+      ...parsed,
+    };
+
+    next.language = next.language === "sv" ? "sv" : "en";
+    next.step = ["qualify", "detailed", "results"].includes(next.step)
+      ? next.step
+      : "qualify";
+
+    if (!next.answers || typeof next.answers !== "object") {
+      next.answers = {};
+    }
+
+    next.qualificationIndex = sanitizeIndex(
+      next.qualificationIndex,
+      qualificationQuestions.length
+    );
+    next.detailedIndex = sanitizeIndex(next.detailedIndex, detailedQuestions.length);
+    next.assessmentStarted = Boolean(next.assessmentStarted);
+    next.detailedAssessmentCompleted = Boolean(next.detailedAssessmentCompleted);
+    next.detailedAssessmentStarted = Boolean(next.detailedAssessmentStarted);
+    next.detailedNudgeDismissed = Boolean(next.detailedNudgeDismissed);
+
+    return next;
+  } catch {
+    return { ...initialState };
+  }
+}
+
+function sanitizeIndex(value, maxExclusive) {
+  if (typeof value !== "number" || !Number.isFinite(value) || maxExclusive <= 0) {
+    return 0;
+  }
+  const intValue = Math.floor(value);
+  return Math.min(Math.max(intValue, 0), maxExclusive - 1);
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  saveState();
+  render();
+}
+
+function updateAnswers(questionId, answer) {
+  state = {
+    ...state,
+    answers: {
+      ...state.answers,
+      [questionId]: answer,
+    },
+  };
+  saveState();
+}
+
+function getActiveQuestionId() {
+  if (state.step === "qualify") {
+    return qualificationQuestions[state.qualificationIndex]?.id || "";
+  }
+
+  if (state.step === "detailed" && state.detailedAssessmentStarted) {
+    return detailedQuestions[state.detailedIndex]?.id || "";
+  }
+
+  return "";
+}
+
+function syncOptionSelectionUi(questionId) {
+  if (!root || !questionId) {
+    return;
+  }
+
+  const safeQuestionId =
+    typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(questionId)
+      : questionId;
+  const radios = root.querySelectorAll(`input[name="${safeQuestionId}"]`);
+  radios.forEach((radio) => {
+    if (!(radio instanceof HTMLInputElement)) {
+      return;
+    }
+    const wrapper = radio.closest(".option");
+    if (!wrapper) {
+      return;
+    }
+    wrapper.classList.toggle("selected", radio.checked);
+  });
+}
+
+function syncNextButtonState() {
+  if (!root) {
+    return;
+  }
+
+  const activeQuestionId = getActiveQuestionId();
+  if (!activeQuestionId) {
+    return;
+  }
+
+  const selectedAnswer = state.answers[activeQuestionId];
+  const buttonSelector =
+    state.step === "qualify"
+      ? '[data-action="qual-next"]'
+      : state.step === "detailed" && state.detailedAssessmentStarted
+        ? '[data-action="detailed-next"]'
+        : "";
+
+  if (!buttonSelector) {
+    return;
+  }
+
+  const nextButton = root.querySelector(buttonSelector);
+  if (nextButton instanceof HTMLButtonElement) {
+    nextButton.disabled = !selectedAnswer;
+  }
+}
+
+function evaluateApplicabilityForAnswers(activeLanguage, answerSet) {
+  const developsProducts = answerSet["q_develop_products"];
+  const marketAvailability = answerSet["q_market_availability"];
+  const productExemption = answerSet["q_product_exemption"];
+  const companySize = answerSet["q_company_size"];
+  const organizationRole = answerSet["q_organization_role"];
+
+  let applicable = false;
+  let reason = "";
+
+  if (
+    !organizationRole ||
+    !developsProducts ||
+    !marketAvailability ||
+    !productExemption ||
+    !companySize
+  ) {
+    reason =
+      activeLanguage === "en"
+        ? "Applicability could not be determined. Please complete all qualification questions to see your CRA status."
+        : "Vi kunde inte avgöra tillämpligheten. Besvara alla kvalificeringsfrågor för att se er CRA-status.";
+    return { applicable, reason };
+  }
+
+  const hasExemption =
+    productExemption !== "None of these - our products are in scope" &&
+    productExemption !== "Uncertain";
+
+  const isManufacturer =
+    developsProducts === "Yes, we develop or manufacture such products" ||
+    developsProducts === "We do both - develop and distribute";
+
+  const isMadeAvailableOnMarket =
+    marketAvailability === "Yes, sold or distributed commercially" ||
+    marketAvailability === "Yes, offered as a service (SaaS, cloud, etc.)" ||
+    marketAvailability === "Yes, free but we monetize through other means";
+
+  if (hasExemption) {
+    reason =
+      activeLanguage === "en"
+        ? "Your products appear to fall under CRA exemptions (spare parts, medical devices, aircraft systems, etc.). The CRA does not apply. However, industry-specific regulations may apply instead. Please verify with your relevant sectoral authority."
+        : "Era produkter verkar omfattas av undantag i CRA (t.ex. reservdelar, medicintekniska produkter eller luftfartssystem). Da galler inte CRA. Branschspecifika regler kan dock fortfarande gaella. Verifiera med relevant sektorsmyndighet.";
+  } else if (!isManufacturer && developsProducts !== "Uncertain") {
+    reason =
+      activeLanguage === "en"
+        ? "Based on your role, the CRA applies primarily to manufacturers. As a distributor or reseller, you have limited obligations. You must ensure products you place on the market comply with CRA (verify manufacturer's compliance). Specific obligations are in Article 19-20."
+        : "Utifrån er roll gäller CRA i första hand tillverkare. Som distributör eller återförsäljare har ni mer begränsade skyldigheter, men ni ska säkerställa att produkter som tillhandahålls på marknaden uppfyller CRA. Se särskilt artiklarna 19-20.";
+  } else if (!isMadeAvailableOnMarket && marketAvailability !== "Uncertain") {
+    reason =
+      activeLanguage === "en"
+        ? "If products are developed exclusively for internal or private use (not made available on the market), the CRA does not apply. However, if you plan to offer them commercially in the future, CRA obligations will apply."
+        : "Om produkter enbart utvecklas för internt eller privat bruk (och inte tillhandahålls på marknaden) gäller inte CRA. Om ni senare erbjuder dem kommersiellt blir CRA-kraven tillämpliga.";
+  } else if (isManufacturer && isMadeAvailableOnMarket) {
+    applicable = true;
+
+    const isMicro =
+      companySize === "Microenterprise (fewer than 10 employees AND <€2M revenue)";
+    const isSmall =
+      companySize === "Small enterprise (10-49 employees AND €2M-€10M revenue)" ||
+      companySize === "Small enterprise";
+
+    let reliefSummary = "";
+    if (isMicro || isSmall) {
+      reliefSummary =
+        activeLanguage === "en"
+          ? ` As a ${isMicro ? "microenterprise" : "small enterprise"}, you are eligible for relief measures: simplified technical documentation form and reduced conformity assessment fees.`
+          : ` Som ${isMicro ? "mikroföretag" : "litet företag"} kan ni ha rätt till lättnader, till exempel förenklad teknisk dokumentation och lägre avgifter för bedömning av överensstämmelse.`;
+    }
+
+    reason =
+      activeLanguage === "en"
+        ? "Your organization is subject to the Cyber Resilience Act. As a manufacturer placing products with digital elements on the market, you must comply with all essential cybersecurity requirements (Article 13) and vulnerability handling requirements (Article 14). Proceed to the assessment to understand your specific obligations." +
+          reliefSummary
+        : "Er organisation omfattas av Cyber Resilience Act. Som tillverkare som tillhandahåller produkter med digitala element på marknaden ska ni uppfylla väsentliga cybersäkerhetskrav (artikel 13) och krav för sårbarhetshantering (artikel 14)." +
+          reliefSummary;
+  } else {
+    reason =
+      activeLanguage === "en"
+        ? "We could not definitively determine your CRA status due to uncertain answers. Please review your responses to determine if you: (1) Develop/manufacture products with digital elements, (2) Make them available on the market, and (3) Don't fall under exemptions. If all are true, you are subject to CRA."
+        : "Vi kunde inte fastställa er CRA-status eftersom flera svar är osäkra. Granska särskilt om ni (1) utvecklar/tillverkar produkter med digitala element, (2) tillhandahåller dem på marknaden och (3) inte omfattas av undantag. Om alla tre stämmer omfattas ni av CRA.";
+  }
+
+  return { applicable, reason };
+}
+
+function hasDetailedProgress() {
+  return (
+    state.detailedIndex > 0 ||
+    detailedQuestions.some((question) => Boolean(state.answers[question.id]))
+  );
+}
+
+function getFirstUnansweredDetailedIndex(answerSet = state.answers) {
+  return detailedQuestions.findIndex((question) => !answerSet[question.id]);
+}
+
+function openDetailedAssessment() {
+  const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
+
+  if (firstUnansweredIndex === -1) {
+    setState({ detailedAssessmentCompleted: true, step: "results" });
+    return;
+  }
+
+  if (hasDetailedProgress()) {
+    setState({
+      detailedAssessmentCompleted: false,
+      detailedAssessmentStarted: true,
+      detailedIndex: firstUnansweredIndex,
+      step: "detailed",
+    });
+  } else {
+    setState({
+      detailedAssessmentCompleted: false,
+      detailedAssessmentStarted: false,
+      detailedIndex: 0,
+      step: "detailed",
+    });
+  }
+}
+
+function getApplicableMeasures() {
+  return securityMeasures;
+}
+
+function getImplementationStatus(measureId) {
+  const measure = securityMeasures.find((item) => item.id === measureId);
+  if (!measure || !measure.relatedQuestionId) {
+    return "unknown";
+  }
+
+  const answer = state.answers[measure.relatedQuestionId];
+  if (!answer) {
+    if (!state.detailedAssessmentCompleted) {
+      return "skipped";
+    }
+    return "unknown";
+  }
+
+  const lower = answer.toLowerCase();
+
+  if (lower.includes("don't know") || lower.includes("uncertain") || answer === "N/A - software only") {
+    return "unknown";
+  }
+
+  if (
+    lower.includes("never") ||
+    /^no\b/i.test(answer) ||
+    lower.includes("no formal") ||
+    lower.includes("no protection") ||
+    lower.includes("exploitable flaws")
+  ) {
+    return "notImplemented";
+  }
+
+  if (
+    /^yes,\s*(comprehensive|rapid|complete|full|strong|secure|clear)/i.test(answer) ||
+    /^yes,\s*\d+\+\syear/i.test(answer) ||
+    [
+      "Yes, always free",
+      "Yes, security email/contact",
+      "Yes, structured notifications",
+      "Yes, clear support period",
+      "Yes, physical security measures",
+      "Yes, DoS protection in place",
+      "Yes, minimal attack surface",
+      "Yes, strict minimization",
+      "Yes, free but we monetize through other means",
+    ].includes(answer)
+  ) {
+    return "implemented";
+  }
+
+  if (
+    lower.includes("partial") ||
+    lower.includes("mostly") ||
+    lower.includes("basic") ||
+    lower.includes("minimal") ||
+    lower.includes("some") ||
+    lower.includes("informal") ||
+    lower.includes("slowly") ||
+    lower.includes("slower") ||
+    lower.includes("usually") ||
+    lower.includes("embedded") ||
+    lower.includes("posted") ||
+    [
+      "User must manually check",
+      "Only available for enterprise",
+      "Basic auth only",
+      "Limited access control",
+      "Minimal encryption",
+      "Mostly minimal data",
+      "Basic screening only",
+      "Basic protection",
+      "Many features enabled",
+      "Some basic measures",
+      "5-7 year archive",
+      "Report but slower",
+      "Email notifications",
+      "Sometimes costs",
+    ].includes(answer)
+  ) {
+    return "partial";
+  }
+
+  return "unknown";
+}
+
+function getStatusLabel(status, t) {
+  if (status === "partial" && t.partiallyImplemented) {
+    return t.partiallyImplemented;
+  }
+  return t[status] || status;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function generateEmailBody(t, applicability) {
+  const lines = [t.emailTitle, ""];
+
+  lines.push(`${t.emailApplicabilityLabel}: ${applicability.applicable ? t.applicable : t.notApplicable}`);
+  lines.push(`${t.emailReasonLabel}: ${applicability.reason}`);
+  lines.push("");
+
+  getApplicableMeasures().forEach((measure) => {
+    const status = getImplementationStatus(measure.id);
+    lines.push(`${t.emailMeasureLabel}: ${measure.title}`);
+    lines.push(`${t.emailStatusLabel}: ${getStatusLabel(status, t)}`);
+    lines.push("");
+  });
+
+  lines.push("---");
+  lines.push(t.emailFooter);
+
+  return encodeURIComponent(lines.join("\n"));
+}
+
+function handlePrintRequirements(t, applicability) {
+  const measures = getApplicableMeasures();
+  const generatedAt = new Intl.DateTimeFormat(state.language === "sv" ? "sv-SE" : "en-US", {
+    dateStyle: "long",
+    timeStyle: "short",
+  }).format(new Date());
+
+  const categoryKeys = Array.from(new Set(measures.map((measure) => measure.category)));
+
+  const sectionsHtml = categoryKeys
+    .map((categoryKey) => {
+      const categoryMeasures = measures.filter((measure) => measure.category === categoryKey);
+      const rowsHtml = categoryMeasures
+        .map((measure) => {
+          const status = getImplementationStatus(measure.id);
+          return `
+            <tr>
+              <td class="title">${escapeHtml(measure.title)}</td>
+              <td class="status">${escapeHtml(getStatusLabel(status, t))}</td>
+              <td class="desc">${escapeHtml(measure.description)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      return `
+        <section class="category">
+          <h2>${escapeHtml(t[categoryKey] || categoryKey)}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>${escapeHtml(t.emailMeasureLabel)}</th>
+                <th>${escapeHtml(t.emailStatusLabel)}</th>
+                <th>${escapeHtml(t.yourImplementation)}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </section>
+      `;
+    })
+    .join("");
+
+  const reportHtml = `<!doctype html>
+<html lang="${state.language}">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(t.printableRequirementsTitle)}</title>
+    <style>
+      body { margin: 24px; color: #111827; font-family: Arial, sans-serif; line-height: 1.35; }
+      h1 { margin: 0 0 8px; font-size: 26px; }
+      .meta { margin: 0 0 12px; font-size: 12px; color: #4b5563; }
+      .summary { margin: 16px 0 20px; border: 1px solid #d1d5db; border-radius: 8px; padding: 12px; }
+      .summary h2 { margin: 0 0 8px; font-size: 18px; }
+      .summary p { margin: 0; font-size: 12px; white-space: pre-line; }
+      .category { margin: 0 0 22px; }
+      .category h2 { margin: 0 0 8px; font-size: 18px; }
+      table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; font-size: 12px; }
+      th { background: #f3f4f6; }
+      .title { width: 34%; }
+      .status { width: 18%; white-space: nowrap; }
+      .desc { width: 48%; }
+      @page { margin: 14mm; }
+    </style>
+  </head>
+  <body>
+    <h1>${escapeHtml(t.printableRequirementsTitle)}</h1>
+    <p class="meta">${escapeHtml(t.generatedOnLabel)}: ${escapeHtml(generatedAt)}</p>
+    <p class="meta">${escapeHtml(t.emailApplicabilityLabel)}: ${escapeHtml(
+      applicability.applicable ? t.applicable : t.notApplicable
+    )}</p>
+    <section class="summary">
+      <h2>${escapeHtml(applicability.applicable ? t.applicable : t.notApplicable)}</h2>
+      <p>${escapeHtml(applicability.reason)}</p>
+    </section>
+    ${sectionsHtml}
+  </body>
+</html>`;
+
+  const printWindow = window.open("about:blank", "_blank");
+  if (!printWindow) {
+    window.print();
+    return;
+  }
+
+  printWindow.document.open();
+  printWindow.document.write(reportHtml);
+  printWindow.document.close();
+
+  let hasPrinted = false;
+  const triggerPrint = () => {
+    if (hasPrinted) {
+      return;
+    }
+    hasPrinted = true;
+    printWindow.focus();
+    printWindow.print();
+    printWindow.onafterprint = () => printWindow.close();
+  };
+
+  printWindow.onload = triggerPrint;
+  setTimeout(triggerPrint, 300);
+}
+
+function renderRequirementsStatusOverview(t) {
+  const detailedProgressExists = hasDetailedProgress();
+
+  const measuresWithStatus = getApplicableMeasures().map((measure) => ({
+    measure,
+    status: getImplementationStatus(measure.id),
+    title: measure.title,
+  }));
+
+  const statusOrder = {
+    skipped: 0,
+    notImplemented: 1,
+    partial: 2,
+    unknown: 3,
+    implemented: 4,
+  };
+
+  const sortedMeasures = [...measuresWithStatus].sort((a, b) => {
+    const orderDiff = statusOrder[a.status] - statusOrder[b.status];
+    if (orderDiff !== 0) {
+      return orderDiff;
+    }
+    return a.title.localeCompare(b.title);
+  });
+
+  const statusCounts = measuresWithStatus.reduce(
+    (acc, { status }) => {
+      acc[status] += 1;
+      return acc;
+    },
+    { implemented: 0, partial: 0, notImplemented: 0, unknown: 0, skipped: 0 }
+  );
+
+  const statusClass = {
+    implemented: "badge badge-green",
+    partial: "badge badge-yellow",
+    notImplemented: "badge badge-red",
+    unknown: "badge badge-gray",
+    skipped: "badge badge-amber",
+  };
+
+  return `
+    <section class="panel panel-muted">
+      <div class="panel-row">
+        <p>${escapeHtml(t.skippedRequirementsIntro)}</p>
+        <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
+          detailedProgressExists ? t.detailedAssessment : t.startDetailedAssessment
+        )}</button>
+      </div>
+      <div class="status-chips">
+        ${["implemented", "partial", "notImplemented", "unknown", "skipped"]
+          .map(
+            (status) =>
+              `<span class="${statusClass[status]}">${escapeHtml(
+                `${getStatusLabel(status, t)}: ${statusCounts[status]}`
+              )}</span>`
+          )
+          .join("")}
+      </div>
+      <details>
+        <summary>${escapeHtml(t.skippedRequirementsSummary)} (${sortedMeasures.length})</summary>
+        <div class="measure-list compact">
+          ${sortedMeasures
+            .map(
+              ({ measure, status, title }) => `
+              <div class="measure-card ${status === "skipped" ? "skipped" : ""}">
+                <div>${escapeHtml(title)}</div>
+                <span class="${statusClass[status]}">${escapeHtml(getStatusLabel(status, t))}</span>
+                <p>${escapeHtml(measure.description)}</p>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      </details>
+    </section>
+  `;
+}
+
+function renderDetailedBreakdown(t, bestPracticeOnly) {
+  const categoryKeys = Array.from(new Set(getApplicableMeasures().map((item) => item.category)));
+
+  return `
+    <section>
+      <div class="section-title">
+        <h2>${escapeHtml(
+          bestPracticeOnly ? t.bestPracticeAssessmentTitle : t.securityRequirements
+        )}</h2>
+        <p>${escapeHtml(bestPracticeOnly ? t.bestPracticeAssessmentDesc : t.yourImplementation)}</p>
+      </div>
+      ${categoryKeys
+        .map((categoryKey) => {
+          const measures = getApplicableMeasures().filter((item) => item.category === categoryKey);
+          return `
+            <div class="category-block">
+              <h3>${escapeHtml(t[categoryKey] || categoryKey)}</h3>
+              <div class="measure-list">
+                ${measures
+                  .map((measure) => {
+                    const status = getImplementationStatus(measure.id);
+                    return `
+                      <article class="measure-card">
+                        <div class="measure-header">
+                          <h4>${escapeHtml(measure.title)}</h4>
+                          <span class="badge badge-inline">${escapeHtml(
+                            getStatusLabel(status, t)
+                          )}</span>
+                        </div>
+                        <p>${escapeHtml(measure.description)}</p>
+                      </article>
+                    `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          `;
+        })
+        .join("")}
+    </section>
+  `;
+}
+
+function renderActionCta(t, regulation = false) {
+  return `
+    <section class="panel ${regulation ? "panel-muted" : "panel-plain"}">
+      <h3>${escapeHtml(regulation ? t.regulationHelpTitle : t.actionCtaTitle)}</h3>
+      <p>${escapeHtml(regulation ? t.regulationHelpDesc : t.actionCtaDesc)}</p>
+      <div class="actions-row">
+        <a href="${linkedInUrl}" target="_blank" rel="noreferrer" class="btn btn-primary">${escapeHtml(
+          t.actionCtaLinkedIn
+        )}</a>
+        <a href="${servicesUrl}" target="_blank" rel="noreferrer" class="btn btn-secondary">${escapeHtml(
+          t.actionCtaServices
+        )}</a>
+      </div>
+    </section>
+  `;
+}
+
+function renderIntro(t) {
+  return `
+    <section class="intro">
+      <h1>${escapeHtml(t.introTitle)}</h1>
+      <p class="lead">${escapeHtml(t.introDesc)}</p>
+
+      <div class="grid-3">
+        <article><h3>${escapeHtml(t.usp1Title)}</h3><p>${escapeHtml(t.usp1Desc)}</p></article>
+        <article><h3>${escapeHtml(t.usp2Title)}</h3><p>${escapeHtml(t.usp2Desc)}</p></article>
+        <article><h3>${escapeHtml(t.usp3Title)}</h3><p>${escapeHtml(t.usp3Desc)}</p></article>
+      </div>
+
+      <div class="panel panel-muted">
+        <h2>${escapeHtml(t.introWhoTitle)}</h2>
+        <ul>
+          <li>${escapeHtml(t.introWho1)}</li>
+          <li>${escapeHtml(t.introWho2)}</li>
+          <li>${escapeHtml(t.introWho3)}</li>
+          <li>${escapeHtml(t.introWho4)}</li>
+        </ul>
+      </div>
+
+      <button data-action="start-assessment" class="btn btn-primary btn-lg">${escapeHtml(
+        t.introButton
+      )}</button>
+
+      <div class="panel panel-muted note">
+        <p><strong>${escapeHtml(t.noteLabel)}</strong> ${escapeHtml(t.introDisclaimer)}</p>
+      </div>
+    </section>
+  `;
+}
+
+function renderQualificationStep(t) {
+  const currentQ = qualificationQuestions[state.qualificationIndex];
+  const selected = state.answers[currentQ.id] || "";
+  const progress = ((state.qualificationIndex + 1) / qualificationQuestions.length) * 100;
+
+  return `
+    <section class="question-screen question-screen-flow">
+      <div class="progress-meta">${escapeHtml(
+        `${t.qualQuestion} ${state.qualificationIndex + 1} ${t.qualOf} ${qualificationQuestions.length}`
+      )}</div>
+      <div class="progress"><span style="width:${progress}%;"></span></div>
+
+      <h2>${escapeHtml(currentQ.question)}</h2>
+      <p>${escapeHtml(currentQ.description || "")}</p>
+
+      <div class="options">
+        ${currentQ.options
+          .map((option, index) => {
+            const checked = selected === option ? "checked" : "";
+            const categoryNote =
+              currentQ.id === "q_organization_role" && businessCategories[index]
+                ? `<small>${escapeHtml(businessCategories[index].description)}</small>`
+                : "";
+            return `
+              <label class="option ${checked ? "selected" : ""}">
+                <input type="radio" data-question="${currentQ.id}" name="${currentQ.id}" value="${escapeHtml(
+                  option
+                )}" ${checked} />
+                <span>${escapeHtml(option)}</span>
+                ${categoryNote}
+              </label>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <div class="nav-row">
+        <button data-action="qual-back" class="btn btn-ghost" ${
+          state.qualificationIndex === 0 ? "disabled" : ""
+        }>${escapeHtml(t.backButton)}</button>
+        <button data-action="qual-next" class="btn btn-primary" ${
+          selected ? "" : "disabled"
+        }>${escapeHtml(
+          state.qualificationIndex < qualificationQuestions.length - 1 ? t.nextButton : t.finishButton
+        )}</button>
+      </div>
+    </section>
+  `;
+}
+
+function renderDetailedStep(t) {
+  if (!state.detailedAssessmentStarted) {
+    return `
+      <section class="question-screen question-screen-intro">
+        <h2>${escapeHtml(t.assessmentIntroTitle)}</h2>
+        <p>${escapeHtml(t.assessmentIntroDesc)}</p>
+        <p>${escapeHtml(t.assessmentIntroNote)}</p>
+        <div class="nav-row nav-row-wrap">
+          <button data-action="detailed-back" class="btn btn-ghost">${escapeHtml(
+            t.backButton
+          )}</button>
+          <button data-action="detailed-go-results" class="btn btn-secondary">${escapeHtml(
+            t.goToResultsPage
+          )}</button>
+          <button data-action="detailed-start" class="btn btn-primary">${escapeHtml(
+            t.assessmentIntroContinue
+          )}</button>
+        </div>
+      </section>
+    `;
+  }
+
+  const currentQ = detailedQuestions[state.detailedIndex];
+  const selected = state.answers[currentQ.id] || "";
+  const progress = ((state.detailedIndex + 1) / detailedQuestions.length) * 100;
+
+  return `
+    <section class="question-screen question-screen-flow">
+      <div class="progress-meta">${escapeHtml(
+        `${t.qualQuestion} ${state.detailedIndex + 1} ${t.qualOf} ${detailedQuestions.length}`
+      )}</div>
+      <div class="progress"><span style="width:${progress}%;"></span></div>
+
+      <h2>${escapeHtml(currentQ.question)}</h2>
+      <p>${escapeHtml(currentQ.description || "")}</p>
+
+      <div class="options">
+        ${currentQ.options
+          .map((option) => {
+            const checked = selected === option ? "checked" : "";
+            return `
+              <label class="option ${checked ? "selected" : ""}">
+                <input type="radio" data-question="${currentQ.id}" name="${currentQ.id}" value="${escapeHtml(
+                  option
+                )}" ${checked} />
+                <span>${escapeHtml(option)}</span>
+              </label>
+            `;
+          })
+          .join("")}
+      </div>
+
+      <div class="nav-row nav-row-wrap">
+        <button data-action="detailed-back" class="btn btn-ghost">${escapeHtml(t.backButton)}</button>
+        <button data-action="detailed-go-results" class="btn btn-secondary">${escapeHtml(
+          t.goToResultsPage
+        )}</button>
+        <button data-action="detailed-skip-question" class="btn btn-secondary">${escapeHtml(
+          t.skipQuestion
+        )}</button>
+        <button data-action="detailed-next" class="btn btn-primary" ${
+          selected ? "" : "disabled"
+        }>${escapeHtml(
+          state.detailedIndex < detailedQuestions.length - 1 ? t.nextButton : t.finishButton
+        )}</button>
+      </div>
+    </section>
+  `;
+}
+
+function renderResultsStep(t) {
+  const applicability = evaluateApplicabilityForAnswers(state.language, state.answers);
+
+  let content = "";
+
+  if (applicability.applicable) {
+    if (!state.detailedAssessmentCompleted) {
+      content += state.detailedNudgeDismissed
+        ? ""
+        : `
+          <section class="panel panel-muted">
+            <h3>${escapeHtml(t.recommendedNextStepTitle)}</h3>
+            <p>${escapeHtml(t.recommendedNextStepDesc)}</p>
+            <div class="actions-row">
+              <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
+                t.startDetailedAssessment
+              )}</button>
+              <button data-action="dismiss-detailed-nudge" class="btn btn-secondary">${escapeHtml(
+                t.skipDetailedForNow
+              )}</button>
+            </div>
+          </section>
+        `;
+
+      content += renderRequirementsStatusOverview(t);
+
+      if (state.detailedNudgeDismissed) {
+        content += renderActionCta(t, false);
+      }
+    } else {
+      content += renderDetailedBreakdown(t, false);
+      content += renderActionCta(t, false);
+    }
+  } else {
+    if (!state.detailedAssessmentCompleted) {
+      content += `
+        <section class="panel panel-muted">
+          <h3>${escapeHtml(t.notApplicableNextStepTitle)}</h3>
+          <p>${escapeHtml(t.notApplicableNextStepDesc)}</p>
+          <button data-action="open-detailed" class="btn btn-primary">${escapeHtml(
+            t.takeDetailedAssessmentAnyway
+          )}</button>
+        </section>
+      `;
+      content += renderRequirementsStatusOverview(t);
+      content += renderActionCta(t, true);
+    } else {
+      content += renderDetailedBreakdown(t, true);
+      content += renderActionCta(t, true);
+    }
+  }
+
+  return `
+    <section class="results">
+      <h1>${escapeHtml(t.resultTitle)}</h1>
+      <div class="applicability ${applicability.applicable ? "applicable" : "not-applicable"}">
+        <h2>${escapeHtml(applicability.applicable ? t.applicable : t.notApplicable)}</h2>
+        <p>${escapeHtml(applicability.reason)}</p>
+      </div>
+
+      ${content}
+
+      <div class="footer-actions">
+        <button data-action="start-over" class="btn btn-dark">${escapeHtml(t.startOver)}</button>
+        <button data-action="print" class="btn btn-primary">${escapeHtml(t.printRequirements)}</button>
+        ${
+          state.detailedAssessmentCompleted
+            ? `<button data-action="email" class="btn btn-primary">${escapeHtml(t.emailResults)}</button>`
+            : ""
+        }
+      </div>
+    </section>
+  `;
+}
+
+function render() {
+  if (!root) {
+    return;
+  }
+
+  const t = translations[state.language] || translations.en;
+  const pageStepClass = !state.assessmentStarted ? "step-intro" : `step-${state.step}`;
+
+  let bodyHtml = "";
+  if (!state.assessmentStarted) {
+    bodyHtml = renderIntro(t);
+  } else if (state.step === "qualify") {
+    bodyHtml = renderQualificationStep(t);
+  } else if (state.step === "detailed") {
+    bodyHtml = renderDetailedStep(t);
+  } else {
+    bodyHtml = renderResultsStep(t);
+  }
+
+  root.innerHTML = `
+    <div class="page ${pageStepClass}">
+      <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+      <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+      <div class="language-toggle no-print">
+        <span class="${state.language === "en" ? "active" : ""}">EN</span>
+        <button data-action="toggle-language" class="toggle" aria-label="Toggle language">
+          <span class="knob ${state.language === "sv" ? "right" : ""}"></span>
+        </button>
+        <span class="${state.language === "sv" ? "active" : ""}">SV</span>
+      </div>
+
+      <header class="header no-print">
+        <div class="header-shell">
+          <img src="public/logo.png" alt="Cybersecurity+" width="300" height="80" class="brand-logo" />
+        </div>
+      </header>
+
+      <main class="main-content">
+        ${bodyHtml}
+      </main>
+    </div>
+  `;
+}
+
+root?.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+
+  const button = target.closest("[data-action]");
+  if (!button) {
+    return;
+  }
+
+  const action = button.dataset.action;
+  const t = translations[state.language] || translations.en;
+  const applicability = evaluateApplicabilityForAnswers(state.language, state.answers);
+
+  switch (action) {
+    case "toggle-language": {
+      const nextLanguage = state.language === "en" ? "sv" : "en";
+      setState({ language: nextLanguage });
+      break;
+    }
+    case "start-assessment": {
+      setState({ assessmentStarted: true, detailedNudgeDismissed: false });
+      break;
+    }
+    case "qual-back": {
+      if (state.qualificationIndex > 0) {
+        setState({ qualificationIndex: state.qualificationIndex - 1 });
+      }
+      break;
+    }
+    case "qual-next": {
+      const currentQ = qualificationQuestions[state.qualificationIndex];
+      if (!state.answers[currentQ.id]) {
+        break;
+      }
+
+      if (state.qualificationIndex < qualificationQuestions.length - 1) {
+        setState({ qualificationIndex: state.qualificationIndex + 1 });
+      } else {
+        setState({
+          step: "detailed",
+          detailedIndex: 0,
+          detailedAssessmentStarted: false,
+          detailedAssessmentCompleted: false,
+          detailedNudgeDismissed: false,
+        });
+      }
+      break;
+    }
+    case "detailed-back": {
+      if (!state.detailedAssessmentStarted) {
+        setState({ step: "qualify" });
+        break;
+      }
+
+      if (state.detailedIndex > 0) {
+        setState({ detailedIndex: state.detailedIndex - 1 });
+      } else {
+        setState({ detailedAssessmentStarted: false });
+      }
+      break;
+    }
+    case "detailed-start": {
+      setState({ detailedAssessmentStarted: true });
+      break;
+    }
+    case "detailed-go-results": {
+      setState({
+        detailedAssessmentStarted: false,
+        detailedNudgeDismissed: true,
+        step: "results",
+      });
+      break;
+    }
+    case "detailed-skip-question": {
+      if (state.detailedIndex < detailedQuestions.length - 1) {
+        setState({ detailedIndex: state.detailedIndex + 1 });
+      } else {
+        const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
+        setState({
+          detailedAssessmentCompleted: firstUnansweredIndex === -1,
+          step: "results",
+        });
+      }
+      break;
+    }
+    case "detailed-next": {
+      const currentQ = detailedQuestions[state.detailedIndex];
+      if (!state.answers[currentQ.id]) {
+        break;
+      }
+
+      if (state.detailedIndex < detailedQuestions.length - 1) {
+        setState({ detailedIndex: state.detailedIndex + 1 });
+      } else {
+        const firstUnansweredIndex = getFirstUnansweredDetailedIndex();
+        setState({
+          detailedAssessmentCompleted: firstUnansweredIndex === -1,
+          step: "results",
+        });
+      }
+      break;
+    }
+    case "open-detailed": {
+      openDetailedAssessment();
+      break;
+    }
+    case "dismiss-detailed-nudge": {
+      setState({ detailedNudgeDismissed: true });
+      break;
+    }
+    case "start-over": {
+      state = { ...initialState };
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+      break;
+    }
+    case "print": {
+      handlePrintRequirements(t, applicability);
+      break;
+    }
+    case "email": {
+      const subject = encodeURIComponent(t.emailSubject);
+      const body = generateEmailBody(t, applicability);
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+      break;
+    }
+    default:
+      break;
+  }
+});
+
+root?.addEventListener("change", (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement)) {
+    return;
+  }
+
+  if (input.type !== "radio" || !input.dataset.question) {
+    return;
+  }
+
+  updateAnswers(input.dataset.question, input.value);
+  syncOptionSelectionUi(input.dataset.question);
+  syncNextButtonState();
+});
+
+render();
