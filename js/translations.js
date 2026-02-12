@@ -13,13 +13,22 @@ export const translations = {
     introPrivacyValue: "Your answers stay in your browser",
     introCostValue: "Free",
     introButton: "Start assessment",
-    introDeadlineTitle: "Upcoming CRA deadlines",
+    introAudienceTitle: "Who is this assessment for?",
+    introAudienceDesc:
+      "Teams that build, integrate, sell, or operate digital products for the EU market.",
+    introAudienceManufacturerTitle: "Manufacturers and software vendors",
+    introAudienceIntegratorTitle: "System integrators and solution builders",
+    introAudienceDistributorTitle: "Distributors, importers, and resellers",
+    introAudienceDigitalServiceTitle: "Digital service and cloud providers",
+    introDeadlineTitle: "CRA timeline at a glance",
     introDeadlineDesc:
-      "Track the first two compliance milestones so responsibilities are clear before implementation pressure increases.",
-    introDeadlineDateLabel: "Date",
-    introDeadlineFirst: "First deadline",
-    introDeadlineSecond: "Second deadline",
-    introDeadlineFallbackLabel: "Deadline",
+      "Mandatory dates to plan and comply against.",
+    introDeadlineDateLabel: "By when",
+    introDeadlineFirst: "Milestone 1",
+    introDeadlineSecond: "Milestone 2",
+    introDeadlineThird: "Milestone 3",
+    introDeadlineFourth: "Milestone 4",
+    introDeadlineFallbackLabel: "Milestone",
     introDisclaimer:
       "This tool provides a preliminary and non-binding indication based on your inputs. It is for general informational purposes only, does not constitute legal advice, and should not be relied on as the sole basis for regulatory or compliance decisions. Use of this tool does not create a client relationship, and no liability is accepted for actions taken based on its results. Always consult qualified legal counsel for definitive advice.",
     noteLabel: "Disclaimer:",
@@ -43,16 +52,17 @@ export const translations = {
     resultTitle: "Your CRA applicability",
     applicable: "Applicable",
     notApplicable: "Not applicable",
+    resultsMoreSummary: "Read requirement scope and timeline details",
     backButton: "Back",
     nextButton: "Next",
     finishButton: "Finish",
     assessmentProgress: "Assessment progress",
 
     // CTA
-    actionCtaTitle: "Need a clear CRA action plan?",
+    actionCtaTitle: "Book a free introductory CRA call",
     actionCtaDesc:
-      "In one short call, we help you confirm scope, prioritize work, and set a realistic implementation plan.",
-    actionCtaCourse: "View CRA crash course",
+      "No cost, no commitment. We review your context, clarify likely scope, and outline practical next steps.",
+    actionCtaCourse: "Book your free introductory call",
     actionCtaContact: "Book a CRA call",
     actionCtaLinkedIn: "Or contact us on LinkedIn",
     actionCtaServices: "View cybersecurity services",
@@ -132,44 +142,93 @@ export const translations = {
       "Maintain technical documentation and evidence needed for conformity and regulatory engagement.",
 
     // CRA timeline
-    timelineTitle: "CRA timing and transition dates",
-    timelineDesc: "Key dates to plan implementation and operating model changes against.",
-    timelineDateLabel: "Date",
-    deadlineConformityTitle: "Conformity assessment notification framework starts",
+    timelineTitle: "CRA deadlines and what to do",
+    timelineDesc: "Product-facing view of what should be ready by each date.",
+    timelineMustTitle: "CRA timeline: mandatory dates",
+    timelineMustDesc: "These are the dates you need to adhere to.",
+    timelineMustConformity: "Conformity route decided",
+    timelineMustReporting: "Incident reporting active",
+    timelineMustGeneral: "Full CRA requirements apply",
+    timelineMustCertificates: "Legacy certificates checked",
+    timelineEntailsTitle: "What each deadline entails",
+    timelineEntailsDesc: "Use this short checklist to clarify what should be operational by each date.",
+    timelineEntailsToggle: "What\u2019s required",
+    timelineDateLabel: "By when",
+    deadlineDoLabel: "Do this",
+    deadlineSendLabel: "Send this",
+    deadlineToWhomLabel: "To whom",
+    deadlineDoneWhenLabel: "Done when",
+    deadlineConformityTitle: "By 11 June 2026: decide how you will prove CRA compliance",
     timelineDateConformity: "11 June 2026",
     timelineDateConformityDesc:
-      "Rules for notification of conformity assessment bodies apply (Chapter IV, Articles 35-51).",
-    deadlineReportingTitle: "Article 14 vulnerability and incident reporting starts",
+      "Choose how you will demonstrate conformity and prepare ownership and technical documentation.",
+    deadlineConformityDo:
+      "Decide your conformity route and who is responsible (self-assessment or third-party assessment if required).",
+    deadlineConformitySend:
+      "No routine submission is required at this date. Keep your decision, justification, and technical documentation ready.",
+    deadlineConformityToWhom:
+      "Internal records; provide to market-surveillance authorities on request.",
+    deadlineReportingTitle:
+      "By 11 September 2026: be ready to report incidents and exploited vulnerabilities",
     timelineDateReporting: "11 September 2026",
     timelineDateReportingDesc:
-      "Manufacturer reporting obligations for actively exploited vulnerabilities and severe incidents apply (Article 14).",
-    deadlineGeneralTitle: "Most CRA obligations apply in full",
+      "Operate a working reporting process with roles, evidence capture, and escalation timelines.",
+    deadlineReportingDo:
+      "Run an operational process to detect and triage actively exploited vulnerabilities and severe incidents.",
+    deadlineReportingSend:
+      "Initial notification of incident/exploited vulnerability within 24 hours, then follow-up information.",
+    deadlineReportingToWhom:
+      "ENISA and, where required, relevant CSIRT or competent authorities.",
+    deadlineReportingDoneWhen:
+      "Roles are assigned, the 24-hour reporting path is tested, and evidence capture is in place.",
+    deadlineGeneralTitle: "By 11 December 2027: full CRA requirements apply",
     timelineDateGeneral: "11 December 2027",
-    timelineDateGeneralDesc: "Most CRA requirements begin to apply.",
-    deadlineCertificatesTitle: "Legacy EU type-examination certificates sunset",
+    timelineDateGeneralDesc:
+      "Core product security controls, lifecycle processes, and documentation should be in place.",
+    deadlineGeneralDo:
+      "Place only CRA-compliant products on the EU market and maintain lifecycle security obligations.",
+    deadlineGeneralSend:
+      "EU declaration of conformity and CE marking, with technical documentation kept available.",
+    deadlineGeneralToWhom:
+      "To the market and customers, and to market-surveillance authorities on request.",
+    deadlineGeneralDoneWhen:
+      "Conformity package is complete and maintained for products placed on the EU market.",
+    deadlineCertificatesTitle: "By 11 June 2028: check validity of older certificates",
     timelineDateCertificates: "11 June 2028",
     timelineDateCertificatesDesc:
-      "EU type-examination certificates under other Union legislation remain valid until this date, unless they expire earlier or other legislation states otherwise.",
+      "If you rely on older EU type-examination certificates under other EU laws, verify validity and replacement timing.",
+    deadlineCertificatesDo:
+      "If you rely on older type-examination certificates under other EU laws, verify whether replacements are needed.",
+    deadlineCertificatesSend:
+      "Updated conformity evidence or replacement certification where applicable.",
+    deadlineCertificatesToWhom:
+      "Relevant notified body or authority for that sector, plus market-surveillance authorities on request.",
     countdownDaysLeft: "{{count}} days left",
     countdownDayLeft: "{{count}} day left",
     countdownToday: "Deadline is today",
     countdownPassedDay: "Passed {{count}} day ago",
     countdownPassedDays: "Passed {{count}} days ago",
-    timelineFlowTitle: "What to do and when",
-    timelineFlowDesc: "Use this sequence to plan ownership, reporting readiness, and full compliance.",
+    timelineFlowTitle: "Suggested implementation sequence",
+    timelineFlowDesc:
+      "Use this order to move from scope clarification to practical implementation and ongoing readiness.",
+    timelineDetailsSummary: "Show full timeline details",
     flowNowLabel: "Now",
+    flowStepNowShort: "Scope and owners",
     flowStepNowTitle: "Confirm scope and assign owners",
     flowStepNowDesc:
       "Validate product scope, define accountable roles, and set a CRA implementation plan.",
-    flowStepFirstTitle: "Prepare conformity route",
-    flowStepFirstDesc:
-      "Decide conformity assessment approach and align internal documentation and governance.",
-    flowStepSecondTitle: "Operationalize reporting",
-    flowStepSecondDesc:
-      "Run an incident and vulnerability reporting process with roles, evidence capture, and escalation paths.",
-    flowStepGeneralTitle: "Complete full CRA baseline",
+    flowStepReportingShort: "Reporting ready",
+    flowStepReportingTitle: "Operationalize reporting capability",
+    flowStepReportingDesc:
+      "Run incident and vulnerability reporting in practice with clear timelines and escalation paths.",
+    flowStepGeneralShort: "Full CRA baseline",
+    flowStepGeneralTitle: "Implement full CRA baseline",
     flowStepGeneralDesc:
       "Ensure essential requirements, technical documentation, and lifecycle security controls are in production.",
+    flowStepCertificatesShort: "Certificates checked",
+    flowStepCertificatesTitle: "Verify certificate transition needs",
+    flowStepCertificatesDesc:
+      "If you rely on legacy type-examination certificates under other EU laws, confirm validity and replacement timing.",
     timelineTransitionTitle: "Transitional provisions",
     timelineTransitionExistingProducts:
       "Products placed on the market before 11 December 2027 are generally not subject to CRA requirements unless substantially modified after that date.",
@@ -236,13 +295,22 @@ export const translations = {
     introPrivacyValue: "Dina svar stannar i din webbläsare",
     introCostValue: "Kostnadsfritt",
     introButton: "Starta bedömning",
-    introDeadlineTitle: "Kommande CRA-deadlines",
+    introAudienceTitle: "Vem är bedömningen till för?",
+    introAudienceDesc:
+      "Team som utvecklar, integrerar, säljer eller driver digitala produkter för EU-marknaden.",
+    introAudienceManufacturerTitle: "Tillverkare och mjukvaruleverantörer",
+    introAudienceIntegratorTitle: "Systemintegratörer och lösningsbyggare",
+    introAudienceDistributorTitle: "Distributörer, importörer och återförsäljare",
+    introAudienceDigitalServiceTitle: "Digitala tjänste- och molnleverantörer",
+    introDeadlineTitle: "CRA-tidslinje i korthet",
     introDeadlineDesc:
-      "Följ de två första milstolparna så att ansvar och plan blir tydliga i tid.",
-    introDeadlineDateLabel: "Datum",
-    introDeadlineFirst: "Första deadline",
-    introDeadlineSecond: "Andra deadline",
-    introDeadlineFallbackLabel: "Deadline",
+      "Bindande datum att planera och följa.",
+    introDeadlineDateLabel: "Senast",
+    introDeadlineFirst: "Milstolpe 1",
+    introDeadlineSecond: "Milstolpe 2",
+    introDeadlineThird: "Milstolpe 3",
+    introDeadlineFourth: "Milstolpe 4",
+    introDeadlineFallbackLabel: "Milstolpe",
     introDisclaimer:
       "Detta verktyg ger endast en preliminär och icke-bindande indikation baserad på dina svar. Det är endast avsett som allmän information, utgör inte juridisk rådgivning och ska inte användas som enda grund för regulatoriska eller compliance-relaterade beslut. Användning av verktyget skapar inget klientförhållande, och inget ansvar accepteras för åtgärder som vidtas baserat på resultatet. Rådfråga alltid kvalificerad juridisk rådgivare för definitiv bedömning.",
     noteLabel: "Obs:",
@@ -266,16 +334,17 @@ export const translations = {
     resultTitle: "Din CRA-tillämplighet",
     applicable: "Tillämplig",
     notApplicable: "Ej tillämplig",
+    resultsMoreSummary: "Läs mer om kravens omfattning och tidslinje",
     backButton: "Tillbaka",
     nextButton: "Nästa",
     finishButton: "Färdig",
     assessmentProgress: "Bedömningsstatus",
 
     // CTA
-    actionCtaTitle: "Behöver ni en tydlig CRA-plan?",
+    actionCtaTitle: "Börja med ett kostnadsfritt första CRA-samtal",
     actionCtaDesc:
-      "I ett kort samtal hjälper vi er att bekräfta scope, prioritera arbetet och sätta en realistisk implementeringsplan.",
-    actionCtaCourse: "Visa CRA crash course",
+      "Kostnadsfritt och utan förpliktelser. Vi går igenom er situation, klargör sannolikt scope och skissar praktiska nästa steg.",
+    actionCtaCourse: "Boka ert kostnadsfria första samtal",
     actionCtaContact: "Boka CRA-samtal",
     actionCtaLinkedIn: "Eller kontakta oss på LinkedIn",
     actionCtaServices: "Visa cybersäkerhetstjänster",
@@ -355,44 +424,93 @@ export const translations = {
       "Underhåll teknisk dokumentation och evidens som krävs för överensstämmelse och dialog med myndigheter.",
 
     // CRA timeline
-    timelineTitle: "CRA-tidslinje och övergångsdatum",
-    timelineDesc: "Nyckeldatum för planering av implementering och operativ modell.",
-    timelineDateLabel: "Datum",
-    deadlineConformityTitle: "Ramverket för anmälan av bedömningsorgan börjar gälla",
+    timelineTitle: "CRA-deadlines och vad ni behöver göra",
+    timelineDesc: "Produktfokuserad översikt över vad som bör vara på plats vid varje datum.",
+    timelineMustTitle: "CRA-tidslinje: bindande datum",
+    timelineMustDesc: "Detta är datumen ni behöver följa.",
+    timelineMustConformity: "Väg för överensstämmelse beslutad",
+    timelineMustReporting: "Incidentrapportering aktiv",
+    timelineMustGeneral: "Fulla CRA-krav gäller",
+    timelineMustCertificates: "Äldre certifikat kontrollerade",
+    timelineEntailsTitle: "Vad varje deadline innebär",
+    timelineEntailsDesc: "Använd denna korta checklista för vad som ska vara operativt vid varje datum.",
+    timelineEntailsToggle: "Vad krävs",
+    timelineDateLabel: "Senast",
+    deadlineDoLabel: "Gör detta",
+    deadlineSendLabel: "Skicka detta",
+    deadlineToWhomLabel: "Till vem",
+    deadlineDoneWhenLabel: "Klart när",
+    deadlineConformityTitle: "Senast 11 juni 2026: fastställ väg för överensstämmelse",
     timelineDateConformity: "11 juni 2026",
     timelineDateConformityDesc:
-      "Regler för anmälan av organ för bedömning av överensstämmelse börjar gälla (kapitel IV, artiklarna 35-51).",
-    deadlineReportingTitle: "Rapportering enligt artikel 14 börjar gälla",
+      "Bestäm hur ni ska visa överensstämmelse och förbered ansvarsfördelning samt teknisk dokumentation.",
+    deadlineConformityDo:
+      "Bestäm er väg för överensstämmelse och ansvariga (egenkontroll eller tredjepartsbedömning om det krävs).",
+    deadlineConformitySend:
+      "Ingen löpande inlämning krävs vid detta datum. Spara beslut, motivering och teknisk dokumentation.",
+    deadlineConformityToWhom:
+      "Internt; lämnas till marknadskontrollmyndighet på begäran.",
+    deadlineReportingTitle:
+      "Senast 11 september 2026: var redo att rapportera incidenter och exploaterade sårbarheter",
     timelineDateReporting: "11 september 2026",
     timelineDateReportingDesc:
-      "Tillverkares rapporteringsskyldigheter för aktivt exploaterade sårbarheter och allvarliga incidenter börjar gälla (artikel 14).",
-    deadlineGeneralTitle: "De flesta CRA-krav börjar gälla fullt ut",
+      "Ha en fungerande rapporteringsprocess med roller, evidensinsamling och eskaleringstider.",
+    deadlineReportingDo:
+      "Ha en fungerande process för att upptäcka och triagera aktivt exploaterade sårbarheter och allvarliga incidenter.",
+    deadlineReportingSend:
+      "Initial rapport om incident eller exploaterad sårbarhet inom 24 timmar, följt av kompletterande information.",
+    deadlineReportingToWhom:
+      "ENISA och vid behov relevant CSIRT eller behörig myndighet.",
+    deadlineReportingDoneWhen:
+      "Roller är utsedda, rapporteringsvägen inom 24 timmar är testad och evidensinsamling fungerar.",
+    deadlineGeneralTitle: "Senast 11 december 2027: fulla CRA-krav gäller",
     timelineDateGeneral: "11 december 2027",
-    timelineDateGeneralDesc: "De flesta CRA-krav börjar gälla.",
-    deadlineCertificatesTitle: "Äldre EU-typintyg fasas ut",
+    timelineDateGeneralDesc:
+      "Kärnkontroller för produktsäkerhet, livscykelprocesser och dokumentation bör vara på plats.",
+    deadlineGeneralDo:
+      "Släpp endast CRA-förenliga produkter på EU-marknaden och upprätthåll livscykelkrav.",
+    deadlineGeneralSend:
+      "EU-försäkran om överensstämmelse och CE-märkning; håll teknisk dokumentation tillgänglig.",
+    deadlineGeneralToWhom:
+      "Till marknad och kunder samt marknadskontrollmyndigheter på begäran.",
+    deadlineGeneralDoneWhen:
+      "Överensstämmelsepaketet är komplett och underhålls för produkter som släpps på EU-marknaden.",
+    deadlineCertificatesTitle: "Senast 11 juni 2028: kontrollera giltighet för äldre certifikat",
     timelineDateCertificates: "11 juni 2028",
     timelineDateCertificatesDesc:
-      "EU-typintyg utfärdade enligt annan unionslagstiftning gäller till detta datum, om de inte löper ut tidigare eller annan lagstiftning anger annat.",
+      "Om ni förlitar er på äldre EU-typintyg enligt annan EU-lagstiftning, verifiera giltighet och plan för ersättning.",
+    deadlineCertificatesDo:
+      "Om ni använder äldre typintyg enligt annan EU-lagstiftning, kontrollera om de måste ersättas.",
+    deadlineCertificatesSend:
+      "Uppdaterad överensstämmelseevidens eller ersättande certifiering där det krävs.",
+    deadlineCertificatesToWhom:
+      "Berört anmält organ eller myndighet samt marknadskontrollmyndighet på begäran.",
     countdownDaysLeft: "{{count}} dagar kvar",
     countdownDayLeft: "{{count}} dag kvar",
     countdownToday: "Deadline är idag",
     countdownPassedDay: "Passerade för {{count}} dag sedan",
     countdownPassedDays: "Passerade för {{count}} dagar sedan",
-    timelineFlowTitle: "Vad behövs och när",
-    timelineFlowDesc: "Följ stegen för att planera ansvar, rapporteringsförmåga och full efterlevnad.",
+    timelineFlowTitle: "Föreslagen implementeringsordning",
+    timelineFlowDesc:
+      "Följ ordningen från scope-förtydligande till praktisk implementering och löpande beredskap.",
+    timelineDetailsSummary: "Visa fulla tidslinjedetaljer",
     flowNowLabel: "Nu",
+    flowStepNowShort: "Scope och ansvar",
     flowStepNowTitle: "Bekräfta scope och utse ansvariga",
     flowStepNowDesc:
       "Bekräfta vilka produkter som omfattas, fördela ansvar och sätt en tydlig CRA-plan.",
-    flowStepFirstTitle: "Förbered väg för bedömning",
-    flowStepFirstDesc:
-      "Välj strategi för bedömning av överensstämmelse och anpassa dokumentation och styrning.",
-    flowStepSecondTitle: "Sätt rapportering i drift",
-    flowStepSecondDesc:
-      "Inför process för rapportering av incidenter och sårbarheter med ansvar, evidens och eskalering.",
-    flowStepGeneralTitle: "Slutför full CRA-baslinje",
+    flowStepReportingShort: "Rapportering på plats",
+    flowStepReportingTitle: "Sätt rapporteringsförmåga i drift",
+    flowStepReportingDesc:
+      "Inför rapportering av incidenter och sårbarheter i praktiken med tydliga tider och eskalering.",
+    flowStepGeneralShort: "Full CRA-baslinje",
+    flowStepGeneralTitle: "Implementera full CRA-baslinje",
     flowStepGeneralDesc:
       "Säkerställ att väsentliga krav, teknisk dokumentation och livscykelkontroller fungerar i praktiken.",
+    flowStepCertificatesShort: "Certifikat kontrollerade",
+    flowStepCertificatesTitle: "Verifiera behov kring certifikatövergång",
+    flowStepCertificatesDesc:
+      "Om ni använder äldre typintyg enligt annan EU-lagstiftning, bekräfta giltighet och plan för ersättning.",
     timelineTransitionTitle: "Övergångsbestämmelser",
     timelineTransitionExistingProducts:
       "Produkter som släppts ut på marknaden före 11 december 2027 omfattas normalt inte av CRA-kraven, om de inte genomgår en väsentlig ändring efter detta datum.",

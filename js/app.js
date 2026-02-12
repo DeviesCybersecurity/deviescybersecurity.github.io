@@ -37,6 +37,13 @@ const ORGANIZATION_ROLE_HELP_KEYS = {
   Other: "roleHintOther",
 };
 
+const INTRO_AUDIENCE_MODEL = [
+  { id: "manufacturer", titleKey: "introAudienceManufacturerTitle", descKey: "roleHintManufacturer" },
+  { id: "integrator", titleKey: "introAudienceIntegratorTitle", descKey: "roleHintIntegrator" },
+  { id: "distributor", titleKey: "introAudienceDistributorTitle", descKey: "roleHintDistributor" },
+  { id: "digital_service", titleKey: "introAudienceDigitalServiceTitle", descKey: "roleHintDigitalService" },
+];
+
 const REQUIRED_AREA_MODEL = [
   {
     id: "area_risk",
@@ -90,30 +97,28 @@ const REQUIRED_AREA_MODEL = [
 
 const CRA_DEADLINES = [
   {
-    id: "conformity",
-    dateIso: "2026-06-11",
-    titleKey: "deadlineConformityTitle",
-    descriptionKey: "timelineDateConformityDesc",
-    introLabelKey: "introDeadlineFirst",
-  },
-  {
     id: "reporting",
     dateIso: "2026-09-11",
     titleKey: "deadlineReportingTitle",
+    shortTitleKey: "timelineMustReporting",
     descriptionKey: "timelineDateReportingDesc",
-    introLabelKey: "introDeadlineSecond",
+    actionKey: "deadlineReportingDo",
+    sendKey: "deadlineReportingSend",
+    recipientKey: "deadlineReportingToWhom",
+    doneKey: "deadlineReportingDoneWhen",
+    introLabelKey: "introDeadlineFirst",
   },
   {
     id: "general",
     dateIso: "2027-12-11",
     titleKey: "deadlineGeneralTitle",
+    shortTitleKey: "timelineMustGeneral",
     descriptionKey: "timelineDateGeneralDesc",
-  },
-  {
-    id: "certificates",
-    dateIso: "2028-06-11",
-    titleKey: "deadlineCertificatesTitle",
-    descriptionKey: "timelineDateCertificatesDesc",
+    actionKey: "deadlineGeneralDo",
+    sendKey: "deadlineGeneralSend",
+    recipientKey: "deadlineGeneralToWhom",
+    doneKey: "deadlineGeneralDoneWhen",
+    introLabelKey: "introDeadlineSecond",
   },
 ];
 
@@ -121,31 +126,43 @@ const CRA_FLOW_STEPS = [
   {
     id: "now",
     titleKey: "flowStepNowTitle",
+    shortTitleKey: "flowStepNowShort",
     descriptionKey: "flowStepNowDesc",
     dateLabelKey: "flowNowLabel",
   },
   {
-    id: "first",
-    titleKey: "flowStepFirstTitle",
-    descriptionKey: "flowStepFirstDesc",
-    dateIso: "2026-06-11",
-  },
-  {
-    id: "second",
-    titleKey: "flowStepSecondTitle",
-    descriptionKey: "flowStepSecondDesc",
+    id: "reporting",
+    titleKey: "flowStepReportingTitle",
+    shortTitleKey: "flowStepReportingShort",
+    descriptionKey: "flowStepReportingDesc",
     dateIso: "2026-09-11",
   },
   {
     id: "general",
     titleKey: "flowStepGeneralTitle",
+    shortTitleKey: "flowStepGeneralShort",
     descriptionKey: "flowStepGeneralDesc",
     dateIso: "2027-12-11",
   },
 ];
 
+const CRA_MUST_TIMELINE = [
+  {
+    id: "reporting",
+    dateIso: "2026-09-11",
+    shortTitleKey: "timelineMustReporting",
+    fallbackTitleKey: "deadlineReportingTitle",
+  },
+  {
+    id: "general",
+    dateIso: "2027-12-11",
+    shortTitleKey: "timelineMustGeneral",
+    fallbackTitleKey: "deadlineGeneralTitle",
+  },
+];
+
 const initialState = {
-  language: "en",
+  language: "sv",
   step: "qualify",
   answers: {},
   qualificationIndex: 0,
@@ -605,19 +622,48 @@ function renderDeadlineCard(t, deadline, options = {}) {
   const description = t[deadline.descriptionKey] || "";
   const showDescription = options.showDescription !== false;
   const hasOrderLabel = Boolean(options.orderLabel);
+  const cardClassName = [
+    "deadline-card",
+    options.compact ? "deadline-card-compact" : "",
+    options.timeline ? "deadline-card-timeline" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const actionLine = t[deadline.actionKey] || "";
+  const sendLine = t[deadline.sendKey] || "";
+  const recipientLine = t[deadline.recipientKey] || "";
+  const checklistItems = [
+    actionLine
+      ? `<li><strong>${escapeHtml(t.deadlineDoLabel || "Do this")}:</strong> ${escapeHtml(actionLine)}</li>`
+      : "",
+    sendLine
+      ? `<li><strong>${escapeHtml(t.deadlineSendLabel || "Send this")}:</strong> ${escapeHtml(sendLine)}</li>`
+      : "",
+    recipientLine
+      ? `<li><strong>${escapeHtml(t.deadlineToWhomLabel || "To whom")}:</strong> ${escapeHtml(
+          recipientLine
+        )}</li>`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("");
 
   return `
-    <article class="deadline-card ${options.compact ? "deadline-card-compact" : ""}">
-      ${hasOrderLabel ? `<p class="deadline-order">${escapeHtml(options.orderLabel)}</p>` : ""}
-      <h3>${escapeHtml(title)}</h3>
-      <p class="deadline-date">${escapeHtml(
-        options.datePrefix || t.timelineDateLabel || "Date"
-      )}: <strong>${escapeHtml(formatCraDate(deadline.dateIso, state.language))}</strong></p>
-      <p class="deadline-countdown deadline-countdown-${countdown.tone}">${escapeHtml(
-        countdown.label
-      )}</p>
+    <article class="${cardClassName}">
+      <div class="deadline-card-head">
+        ${hasOrderLabel ? `<p class="deadline-order">${escapeHtml(options.orderLabel)}</p>` : ""}
+        <h3>${escapeHtml(title)}</h3>
+        <p class="deadline-date">
+          <span class="deadline-date-label">${escapeHtml(options.datePrefix || t.timelineDateLabel || "Date")}:</span>
+          <strong>${escapeHtml(formatCraDate(deadline.dateIso, state.language))}</strong>
+        </p>
+        <p class="deadline-countdown deadline-countdown-${countdown.tone}">${escapeHtml(
+          countdown.label
+        )}</p>
+      </div>
+      ${checklistItems ? `<ul class="deadline-checklist">${checklistItems}</ul>` : ""}
       ${
-        showDescription
+        showDescription && !checklistItems
           ? `<p class="deadline-description">${escapeHtml(description)}</p>`
           : ""
       }
@@ -625,27 +671,128 @@ function renderDeadlineCard(t, deadline, options = {}) {
   `;
 }
 
-function renderDeadlinePreview(t) {
-  const previewCards = CRA_DEADLINES.slice(0, 2)
-    .map((deadline, index) =>
-      renderDeadlineCard(t, deadline, {
-        compact: true,
-        showDescription: true,
-        datePrefix: t.introDeadlineDateLabel,
-        orderLabel:
-          t[deadline.introLabelKey] || `${t.introDeadlineFallbackLabel || "Deadline"} ${index + 1}`,
-      })
-    )
+function renderTimelineRequirementRows(t, deadline) {
+  const action = t[deadline.actionKey] || "";
+  const send = t[deadline.sendKey] || "";
+  const recipient = t[deadline.recipientKey] || "";
+  const doneWhen = t[deadline.doneKey] || "";
+
+  return [
+    action
+      ? `<li><span>${escapeHtml(t.deadlineDoLabel || "Do this")}</span><p>${escapeHtml(action)}</p></li>`
+      : "",
+    send
+      ? `<li><span>${escapeHtml(t.deadlineSendLabel || "Send this")}</span><p>${escapeHtml(send)}</p></li>`
+      : "",
+    recipient
+      ? `<li><span>${escapeHtml(t.deadlineToWhomLabel || "To whom")}</span><p>${escapeHtml(
+          recipient
+        )}</p></li>`
+      : "",
+    doneWhen
+      ? `<li><span>${escapeHtml(t.deadlineDoneWhenLabel || "Done when")}</span><p>${escapeHtml(
+          doneWhen
+        )}</p></li>`
+      : "",
+  ]
+    .filter(Boolean)
     .join("");
+}
+
+function renderDeadlinePreview(t) {
+  const timelineItems = CRA_MUST_TIMELINE.map((milestone) => {
+    const deadlineModel = CRA_DEADLINES.find((item) => item.id === milestone.id);
+    const title =
+      t[milestone.shortTitleKey] || t[milestone.fallbackTitleKey] || milestone.id;
+    const rows = deadlineModel ? renderTimelineRequirementRows(t, deadlineModel) : "";
+
+    return `
+      <li class="timeline-must-item timeline-must-item-intro">
+        <span class="timeline-must-dot" aria-hidden="true"></span>
+        <p class="timeline-must-date">${escapeHtml(formatCraDate(milestone.dateIso, state.language))}</p>
+        <h3>${escapeHtml(title)}</h3>
+        ${
+          rows
+            ? `
+              <details class="timeline-entails-details timeline-must-details">
+                <summary>${escapeHtml(t.timelineEntailsToggle || "What\u2019s required")}</summary>
+                <ul class="timeline-entails-list">${rows}</ul>
+              </details>
+            `
+            : ""
+        }
+      </li>
+    `;
+  }).join("");
 
   return `
-    <section class="deadline-preview">
+    <section class="deadline-preview deadline-preview-intro">
       <div class="deadline-preview-head">
         <h2>${escapeHtml(t.introDeadlineTitle)}</h2>
         <p>${escapeHtml(t.introDeadlineDesc)}</p>
       </div>
-      <div class="deadline-grid deadline-grid-compact">
-        ${previewCards}
+      <ol class="timeline-must timeline-must-intro" aria-label="${escapeHtml(t.introDeadlineTitle)}">
+        ${timelineItems}
+      </ol>
+    </section>
+  `;
+}
+
+function renderIntroAudience(t) {
+  return `
+    <section class="intro-audience">
+      <div class="intro-audience-head">
+        <h2>${escapeHtml(t.introAudienceTitle || "Who is this assessment for?")}</h2>
+        <p>${escapeHtml(
+          t.introAudienceDesc ||
+            "Teams that build, integrate, sell, or operate digital products in the EU market."
+        )}</p>
+      </div>
+      <div class="intro-audience-grid">
+        ${INTRO_AUDIENCE_MODEL.map(
+          (item) => `
+            <article class="intro-audience-card">
+              <h3>${escapeHtml(t[item.titleKey] || item.titleKey)}</h3>
+              <p>${escapeHtml(t[item.descKey] || item.descKey)}</p>
+            </article>
+          `
+        ).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function renderIntro(t) {
+  return `
+    <section class="intro">
+      <p class="intro-kicker">${escapeHtml(t.introKicker)}</p>
+      <h1 tabindex="-1">${escapeHtml(t.introTitle)}</h1>
+      <p class="lead">${escapeHtml(t.introDesc)}</p>
+
+      <ul class="intro-meta">
+        <li>
+          <span>${escapeHtml(t.introTimeLabel)}</span>
+          <strong>${escapeHtml(t.introTimeValue)}</strong>
+        </li>
+        <li>
+          <span>${escapeHtml(t.introPrivacyLabel)}</span>
+          <strong>${escapeHtml(t.introPrivacyValue)}</strong>
+        </li>
+        <li>
+          <span>${escapeHtml(t.introCostLabel)}</span>
+          <strong>${escapeHtml(t.introCostValue)}</strong>
+        </li>
+      </ul>
+
+      ${renderIntroAudience(t)}
+      ${renderDeadlinePreview(t)}
+
+      <button data-action="start-assessment" class="btn btn-primary btn-lg">${escapeHtml(
+        t.introButton
+      )}</button>
+
+      <div class="intro-disclaimer">
+        <p><strong>${escapeHtml(t.noteLabel)}</strong> ${escapeHtml(t.introDisclaimer)}</p>
       </div>
     </section>
   `;
@@ -655,7 +802,6 @@ function renderCraFlow(t) {
   return `
     <div class="timeline-flow-wrap">
       <h3>${escapeHtml(t.timelineFlowTitle)}</h3>
-      <p>${escapeHtml(t.timelineFlowDesc)}</p>
       <ol class="timeline-flow" aria-label="${escapeHtml(t.timelineFlowTitle)}">
         ${CRA_FLOW_STEPS.map((step, index) => {
           const dateLabel = step.dateIso
@@ -663,16 +809,49 @@ function renderCraFlow(t) {
             : t[step.dateLabelKey] || "";
           return `
             <li class="flow-step">
+              <p class="flow-step-date">${escapeHtml(dateLabel)}</p>
+              <h4>${escapeHtml(t[step.shortTitleKey] || t[step.titleKey] || step.id)}</h4>
               <span class="flow-step-index">${index + 1}</span>
-              <div class="flow-step-content">
-                <p class="flow-step-date">${escapeHtml(dateLabel)}</p>
-                <h4>${escapeHtml(t[step.titleKey] || step.id)}</h4>
-                <p>${escapeHtml(t[step.descriptionKey] || "")}</p>
-              </div>
             </li>
           `;
         }).join("")}
       </ol>
+    </div>
+  `;
+}
+
+function renderTimelineEntails(t) {
+  const cards = CRA_DEADLINES.map((deadline) => {
+    const title = t[deadline.shortTitleKey] || t[deadline.titleKey] || deadline.id;
+    const rows = renderTimelineRequirementRows(t, deadline);
+
+    return `
+      <article class="timeline-entails-card">
+        <p class="timeline-entails-date">${escapeHtml(formatCraDate(deadline.dateIso, state.language))}</p>
+        <h3>${escapeHtml(title)}</h3>
+        ${
+          rows
+            ? `
+              <details class="timeline-entails-details">
+                <summary>${escapeHtml(t.timelineEntailsToggle || "What\u2019s required")}</summary>
+                <ul class="timeline-entails-list">${rows}</ul>
+              </details>
+            `
+            : ""
+        }
+      </article>
+    `;
+  }).join("");
+
+  return `
+    <div class="timeline-entails">
+      <h3>${escapeHtml(t.timelineEntailsTitle || "What each deadline entails")}</h3>
+      <p>${escapeHtml(
+        t.timelineEntailsDesc || "Use this as a short checklist for what should be ready by each date."
+      )}</p>
+      <div class="timeline-entails-grid">
+        ${cards}
+      </div>
     </div>
   `;
 }
@@ -775,31 +954,30 @@ function renderRequiredAreas(t, applicability, answerSet = state.answers) {
 }
 
 function renderCraTimeline(t) {
-  const deadlineCards = CRA_DEADLINES.map((deadline) =>
-    renderDeadlineCard(t, deadline, {
-      showDescription: true,
-      datePrefix: t.timelineDateLabel,
-    })
-  ).join("");
+  const timelineItems = CRA_MUST_TIMELINE.map((milestone) => {
+    const countdown = getCountdownState(milestone.dateIso, t);
+    const title =
+      t[milestone.shortTitleKey] || t[milestone.fallbackTitleKey] || milestone.id;
+    return `
+      <li class="timeline-must-item timeline-must-item-${countdown.tone}">
+        <span class="timeline-must-dot" aria-hidden="true"></span>
+        <p class="timeline-must-date">${escapeHtml(formatCraDate(milestone.dateIso, state.language))}</p>
+        <h3>${escapeHtml(title)}</h3>
+        <p class="timeline-must-countdown">${escapeHtml(countdown.label)}</p>
+      </li>
+    `;
+  }).join("");
 
   return `
     <section class="panel panel-muted">
       <div class="section-title quick-section-title">
-        <h2>${escapeHtml(t.timelineTitle)}</h2>
-        <p>${escapeHtml(t.timelineDesc)}</p>
+        <h2>${escapeHtml(t.timelineMustTitle || t.timelineTitle)}</h2>
+        <p>${escapeHtml(t.timelineMustDesc || t.timelineDesc)}</p>
       </div>
-      <div class="deadline-grid">
-        ${deadlineCards}
-      </div>
-      ${renderCraFlow(t)}
-      <div class="timeline-transition">
-        <h3>${escapeHtml(t.timelineTransitionTitle)}</h3>
-        <ul>
-          <li>${escapeHtml(t.timelineTransitionExistingProducts)}</li>
-          <li>${escapeHtml(t.timelineTransitionReportingException)}</li>
-          <li>${escapeHtml(t.timelineTransitionCertificateCondition)}</li>
-        </ul>
-      </div>
+      <ol class="timeline-must" aria-label="${escapeHtml(t.timelineMustTitle || t.timelineTitle)}">
+        ${timelineItems}
+      </ol>
+      ${renderTimelineEntails(t)}
     </section>
   `;
 }
@@ -907,18 +1085,13 @@ function renderRequirementBreadth(t, applicability) {
 }
 
 function renderTimingSnapshot(t) {
-  const milestones = CRA_DEADLINES.filter(
-    (deadline) => deadline.id === "conformity" || deadline.id === "reporting" || deadline.id === "general"
-  );
-
-  const items = milestones
-    .map((deadline) => {
-      const countdown = getCountdownState(deadline.dateIso, t);
-      const title = t[deadline.titleKey] || deadline.id;
-      return `<li><strong>${escapeHtml(
-        formatCraDate(deadline.dateIso, state.language)
-      )}</strong> - ${escapeHtml(title)} (${escapeHtml(countdown.label)})</li>`;
+  const cards = CRA_DEADLINES.map((deadline) =>
+    renderDeadlineCard(t, deadline, {
+      compact: true,
+      showDescription: false,
+      datePrefix: t.timelineDateLabel,
     })
+  )
     .join("");
 
   return `
@@ -928,41 +1101,8 @@ function renderTimingSnapshot(t) {
         t.timingSnapshotDesc ||
           "Use these milestones to plan when readiness, reporting, and full compliance capabilities must be in place."
       )}</p>
-      <ul>${items}</ul>
-    </section>
-  `;
-}
-
-function renderIntro(t) {
-  return `
-    <section class="intro">
-      <p class="intro-kicker">${escapeHtml(t.introKicker)}</p>
-      <h1 tabindex="-1">${escapeHtml(t.introTitle)}</h1>
-      <p class="lead">${escapeHtml(t.introDesc)}</p>
-
-      <ul class="intro-meta">
-        <li>
-          <span>${escapeHtml(t.introTimeLabel)}</span>
-          <strong>${escapeHtml(t.introTimeValue)}</strong>
-        </li>
-        <li>
-          <span>${escapeHtml(t.introPrivacyLabel)}</span>
-          <strong>${escapeHtml(t.introPrivacyValue)}</strong>
-        </li>
-        <li>
-          <span>${escapeHtml(t.introCostLabel)}</span>
-          <strong>${escapeHtml(t.introCostValue)}</strong>
-        </li>
-      </ul>
-
-      ${renderDeadlinePreview(t)}
-
-      <button data-action="start-assessment" class="btn btn-primary btn-lg">${escapeHtml(
-        t.introButton
-      )}</button>
-
-      <div class="intro-disclaimer">
-        <p><strong>${escapeHtml(t.noteLabel)}</strong> ${escapeHtml(t.introDisclaimer)}</p>
+      <div class="deadline-grid deadline-grid-compact">
+        ${cards}
       </div>
     </section>
   `;
@@ -1080,11 +1220,11 @@ function renderQualificationStep(t) {
 function renderResultsStep(t) {
   const applicability = evaluateApplicabilityForAnswers(state.language, state.answers);
 
-  let content = "";
-  content += renderNextSteps(t, applicability);
-  content += renderRequirementBreadth(t, applicability);
-  content += renderTimingSnapshot(t);
-  content += renderActionCta(t);
+  const detailContent = `
+    ${renderNextSteps(t, applicability)}
+    ${renderRequirementBreadth(t, applicability)}
+    ${renderTimingSnapshot(t)}
+  `;
 
   return `
     <section class="results">
@@ -1094,7 +1234,16 @@ function renderResultsStep(t) {
         <p>${escapeHtml(applicability.reason)}</p>
       </div>
 
-      ${content}
+      ${renderActionCta(t)}
+
+      <details class="results-more">
+        <summary>${escapeHtml(
+          t.resultsMoreSummary || "Read requirement scope and timeline details"
+        )}</summary>
+        <div class="results-more-content">
+          ${detailContent}
+        </div>
+      </details>
 
       <div class="footer-actions">
         <button data-action="start-over" class="btn btn-dark">${escapeHtml(t.startOver)}</button>
@@ -1172,6 +1321,13 @@ function render() {
 root?.addEventListener("click", (event) => {
   const target = event.target;
   if (!(target instanceof Element)) {
+    return;
+  }
+
+  const summary = target.closest("details > summary");
+  if (summary && summary.parentElement instanceof HTMLDetailsElement) {
+    event.preventDefault();
+    summary.parentElement.open = !summary.parentElement.open;
     return;
   }
 
